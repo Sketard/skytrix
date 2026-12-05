@@ -85,6 +85,7 @@ public class RoomService {
             validateDeck(dto.getDecklistId(), user.getId());
             room.setPlayer1DecklistId(dto.getDecklistId());
         }
+        room.setTurnTimeSecs(dto.getTurnTimeSecs());
         room.setRoomCode(generateUniqueRoomCode());
         room.setPlayer1(user);
         room.setStatus(RoomStatus.WAITING);
@@ -127,7 +128,6 @@ public class RoomService {
         room.setBoosterSetName(setName);
         room.setBoosterCount(dto.getBoosterCount());
         room.setMinMainDeckSize(dto.getMinMainDeckSize());
-        room.setTurnTimeSecs(dto.getTurnTimeSecs());
     }
 
     /**

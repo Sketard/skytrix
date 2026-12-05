@@ -26,7 +26,7 @@ import { DeckCardSkeletonComponent } from '../../../shared/skel';
 import { BottomSheetHandleComponent } from '../../../shared/bottom-sheet-handle';
 import { DECK_FETCH_ERROR_TIMEOUT_MS } from '../pvp-timings';
 import { TurnTimeSliderComponent } from '../turn-time-slider/turn-time-slider.component';
-import { clampTurnTime } from '../turn-time-slider/turn-time.utils';
+import { TURN_TIME_MAX_SECS, clampTurnTime } from '../turn-time-slider/turn-time.utils';
 
 export type DeckPickerContext = 'create' | 'join' | 'quickDuel';
 
@@ -70,6 +70,13 @@ const TITLE_ICONS: Record<DeckPickerContext, string> = {
   create: 'style',
   join: 'style',
   quickDuel: 'bolt',
+};
+
+/** Initial turn time per context; `null` = the context has no turn-time option. */
+const DEFAULT_TURN_TIME_SECS: Record<DeckPickerContext, number | null> = {
+  create: TURN_TIME_MAX_SECS,
+  join: null,
+  quickDuel: 1200,
 };
 
 const CONFIRM_LABELS: Record<DeckPickerContext, string> = {
@@ -126,7 +133,7 @@ export class DeckPickerDialogComponent implements OnInit {
   readonly activeSlot = signal<'p1' | 'p2'>('p1');
   readonly firstPlayer = signal<'p1' | 'p2'>('p1');
   readonly randomHand = signal(false);
-  readonly turnTimeSecs = signal(1200);
+  readonly turnTimeSecs = signal(DEFAULT_TURN_TIME_SECS[this.data?.context ?? 'create'] ?? TURN_TIME_MAX_SECS);
   readonly searchQuery = signal('');
 
   // Sandbox-only: P2 starts in "mirror" mode (uses P1's deck). The mirror
@@ -135,6 +142,7 @@ export class DeckPickerDialogComponent implements OnInit {
   readonly p2Customizing = signal(false);
 
   readonly isQuickDuel = computed(() => this.context() === 'quickDuel');
+  readonly showDuelOptions = computed(() => DEFAULT_TURN_TIME_SECS[this.context()] !== null);
   readonly titleIcon = computed(() => TITLE_ICONS[this.context()]);
 
   readonly showP2Mirror = computed(() =>
@@ -291,6 +299,10 @@ export class DeckPickerDialogComponent implements OnInit {
     }
 
     const name = this.decks().find(d => d.id === id)?.name ?? '';
+    if (this.showDuelOptions()) {
+      this.dialogRef.close({ id, name, turnTimeSecs: clampTurnTime(this.turnTimeSecs()) });
+      return;
+    }
     this.dialogRef.close({ id, name });
   }
 

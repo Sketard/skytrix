@@ -131,9 +131,11 @@
     </div>
   }
 
-  @if (isQuickDuel()) {
+  @if (showDuelOptions()) {
     <div class="qd-divider"></div>
+  }
 
+  @if (isQuickDuel()) {
     <div class="qd-section">
       <div class="qd-section-header">
         <span class="qd-section-label">{{ 'deckPicker.firstPlayer' | translate }}</span>
@@ -157,22 +159,26 @@
         </button>
       </div>
     </div>
+  }
 
+  @if (showDuelOptions()) {
     <div class="qd-section">
       <div class="qd-section-header">
         <span class="qd-section-label">{{ 'deckPicker.section.options' | translate }}</span>
       </div>
-      <div class="qd-row">
-        <div class="qd-row-text">
-          <span class="qd-row-label">{{ 'deckPicker.randomHand' | translate }}</span>
-          <span class="qd-row-desc">{{ 'deckPicker.randomHandDesc' | translate }}</span>
+      @if (isQuickDuel()) {
+        <div class="qd-row">
+          <div class="qd-row-text">
+            <span class="qd-row-label">{{ 'deckPicker.randomHand' | translate }}</span>
+            <span class="qd-row-desc">{{ 'deckPicker.randomHandDesc' | translate }}</span>
+          </div>
+          <mat-slide-toggle
+            [checked]="randomHand()"
+            (change)="randomHand.set($event.checked)"
+            [attr.aria-label]="'deckPicker.randomHand' | translate">
+          </mat-slide-toggle>
         </div>
-        <mat-slide-toggle
-          [checked]="randomHand()"
-          (change)="randomHand.set($event.checked)"
-          [attr.aria-label]="'deckPicker.randomHand' | translate">
-        </mat-slide-toggle>
-      </div>
+      }
 
       <app-turn-time-slider [(value)]="turnTimeSecs" />
     </div>

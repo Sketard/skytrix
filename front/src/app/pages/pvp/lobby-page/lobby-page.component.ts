@@ -136,10 +136,10 @@ export class LobbyPageComponent implements OnInit {
       data: { context: 'create' satisfies DeckPickerContext },
     });
 
-    dialogRef.afterClosed().subscribe((result: { id: number; name: string } | undefined) => {
+    dialogRef.afterClosed().subscribe((result: { id: number; name: string; turnTimeSecs: number } | undefined) => {
       if (!result) return;
       this.creatingRoom.set(true);
-      this.roomApi.createRoom(result.id).subscribe({
+      this.roomApi.createRoom(result.id, result.turnTimeSecs).subscribe({
         next: room => {
           this.creatingRoom.set(false);
           this.router.navigate(['/pvp/duel', room.roomCode], {

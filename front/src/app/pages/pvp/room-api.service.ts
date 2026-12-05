@@ -28,8 +28,9 @@ interface EventSourceHandlers<T> {
 export class RoomApiService {
   private readonly http = inject(HttpClient);
 
-  createRoom(decklistId: number): Observable<RoomDTO> {
-    return this.http.post<RoomDTO>('/api/rooms', { decklistId });
+  /** Without `turnTimeSecs` the duel-server applies its default turn time. */
+  createRoom(decklistId: number, turnTimeSecs?: number): Observable<RoomDTO> {
+    return this.http.post<RoomDTO>('/api/rooms', { decklistId, turnTimeSecs });
   }
 
   /** Booster room: no deck up front — both players build one from the
