@@ -532,6 +532,36 @@
   &--actionable-blue { @include actionable-glow(var(--pvp-actionable-glow-blue), var(--pvp-actionable-glow-blue-hover)); }
 }
 
+// Remaining-cards counter on the Deck pile — same chip language as the
+// monster ATK/DEF pill. Centered on the pile so it reads on both sides
+// (opponent piles only rotate their `.card-art`, not this chip).
+.pile-count {
+  position: absolute;
+  bottom: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 2.2em;
+  padding: var(--space-1) var(--space-2);
+  background: var(--pvp-alteration-chip-bg);
+  border: 1px solid var(--pvp-alteration-chip-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--elevation-1);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-bold);
+  font-size: var(--pvp-alteration-text-size);
+  line-height: 1;
+  text-align: center;
+  color: var(--gold-50);
+  pointer-events: none;
+  z-index: 2;
+
+  &--empty {
+    bottom: 50%;
+    transform: translate(-50%, 50%);
+    color: var(--pvp-alteration-loss);
+  }
+}
+
 
 // === XYZ Material Stack (Story 7.5 — stacked card-back indicators behind XYZ monsters) ===
 // --_stack-dir: 1 (player, bottom-right offset) / -1 (opponent, top-left offset)

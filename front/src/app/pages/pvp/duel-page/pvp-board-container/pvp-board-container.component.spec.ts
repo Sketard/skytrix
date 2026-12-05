@@ -417,6 +417,34 @@ describe('PvpBoardContainerComponent — action dispatch + clicks (C4.2)', () =>
     expect(menuEvents[0].actions[0].label).toBe('Normal Summon');
   });
 
+  it('onZoneCardClick with actions ALSO emits a companion inspect (detail beside the menu)', () => {
+    const card = makeCardInfo({ location: LOCATION.MZONE, sequence: 0 });
+    fixture.componentRef.setInput('actionablePrompt', makeIdleCmdPrompt({ summons: [card] }));
+    fixture.detectChanges();
+
+    const inspects: Array<{ cardCode: number; companion?: boolean }> = [];
+    component.cardInspectRequest.subscribe(e => inspects.push({ cardCode: e.cardCode, companion: e.companion }));
+
+    const zone = { zoneId: 'M1' as ZoneId, card: makeCard({ cardCode: 99999 }), cardCount: 1, renderMode: 'terrain' as const, gridArea: 'mz1' };
+    component.onZoneCardClick({ currentTarget: document.createElement('div') } as unknown as MouseEvent, zone);
+
+    expect(inspects).toEqual([{ cardCode: 99999, companion: true }]);
+  });
+
+  it('onZoneCardClick inspects an own face-down card when it is revealed (x-ray key)', () => {
+    fixture.componentRef.setInput('revealedZoneKeys', new Set(['S2-0']));
+    fixture.detectChanges();
+    const events: number[] = [];
+    component.cardInspectRequest.subscribe(e => events.push(e.cardCode));
+
+    // Set Spell/Trap: OCGCore combined POS_FACEDOWN (0xA).
+    const setCard = makeCard({ cardCode: 70000, position: (POSITION.FACEDOWN_ATTACK | POSITION.FACEDOWN_DEFENSE) as CardOnField['position'] });
+    const zone = { zoneId: 'S2' as ZoneId, card: setCard, cardCount: 1, renderMode: 'terrain' as const, gridArea: 'st2' };
+    component.onZoneCardClick({ currentTarget: document.createElement('div') } as unknown as MouseEvent, zone);
+
+    expect(events).toEqual([70000]);
+  });
+
   it('onZoneCardClick in readOnly=true emits cardInspectRequest but NOT menuRequest', () => {
     fixture.componentRef.setInput('readOnly', true);
     // Even with an actionable prompt set, readOnly must short-circuit the
@@ -477,18 +505,21 @@ describe('PvpBoardContainerComponent — action dispatch + clicks (C4.2)', () =>
   // `forceExpanded` contract for the new right-click / long-press paths.
   // ---------------------------------------------------------------------
 
-  it('onZoneCardContextMenu preventDefaults + emits inspect forceExpanded', () => {
+  it('onCardContextMenu only preventDefaults — right-click no longer inspects (left to cancel / pass)', () => {
     fixture.detectChanges();
-    const events: Array<{ cardCode: number; forceExpanded?: boolean }> = [];
-    component.cardInspectRequest.subscribe(e => events.push({ cardCode: e.cardCode, forceExpanded: e.forceExpanded }));
+    const events: number[] = [];
+    component.cardInspectRequest.subscribe(e => events.push(e.cardCode));
 
     let prevented = false;
-    const card = makeCard({ cardCode: 11111 });
-    const zone = { zoneId: 'M2' as ZoneId, card, cardCount: 1, renderMode: 'terrain' as const, gridArea: 'mz2' };
-    component.onZoneCardContextMenu({ preventDefault: () => { prevented = true; } } as unknown as MouseEvent, zone);
+    let stopped = false;
+    component.onCardContextMenu({
+      preventDefault: () => { prevented = true; },
+      stopPropagation: () => { stopped = true; },
+    } as unknown as MouseEvent);
 
     expect(prevented).toBeTrue();
-    expect(events).toEqual([{ cardCode: 11111, forceExpanded: true }]);
+    expect(stopped).toBeFalse();
+    expect(events).toEqual([]);
   });
 
   it('onZoneCardLongPress emits inspect forceExpanded (no preventDefault — directive owns it)', () => {
@@ -508,9 +539,24 @@ describe('PvpBoardContainerComponent — action dispatch + clicks (C4.2)', () =>
     const events: Array<{ cardCode: number; forceExpanded?: boolean }> = [];
     component.cardInspectRequest.subscribe(e => events.push({ cardCode: e.cardCode, forceExpanded: e.forceExpanded }));
 
-    component.onOpponentCardTap(makeCard({ cardCode: 33333 }));
+    const zone = { zoneId: 'M1' as ZoneId, card: makeCard({ cardCode: 33333 }), cardCount: 1, renderMode: 'terrain' as const, gridArea: 'mz1' };
+    component.onOpponentCardTap({ currentTarget: document.createElement('div') } as unknown as MouseEvent, zone);
 
     expect(events).toEqual([{ cardCode: 33333, forceExpanded: undefined }]);
+  });
+
+  it('onOpponentCardTap does NOT inspect an unrevealed face-down Spell/Trap (POS_FACEDOWN 0xA)', () => {
+    fixture.detectChanges();
+    const events: number[] = [];
+    component.cardInspectRequest.subscribe(e => events.push(e.cardCode));
+
+    // A code reaching the client (SOLO omniscient feed) must still not be shown.
+    const setCard = makeCard({ cardCode: 66666, position: (POSITION.FACEDOWN_ATTACK | POSITION.FACEDOWN_DEFENSE) as CardOnField['position'] });
+    const zone = { zoneId: 'S3' as ZoneId, card: setCard, cardCount: 1, renderMode: 'terrain' as const, gridArea: 'st3' };
+    component.onOpponentCardTap({ currentTarget: document.createElement('div') } as unknown as MouseEvent, zone);
+    component.onOpponentCardLongPress(zone);
+
+    expect(events).toEqual([]);
   });
 
   it('onOpponentCardLongPress emits inspect forceExpanded', () => {
@@ -518,7 +564,8 @@ describe('PvpBoardContainerComponent — action dispatch + clicks (C4.2)', () =>
     const events: Array<{ cardCode: number; forceExpanded?: boolean }> = [];
     component.cardInspectRequest.subscribe(e => events.push({ cardCode: e.cardCode, forceExpanded: e.forceExpanded }));
 
-    component.onOpponentCardLongPress(makeCard({ cardCode: 44444 }));
+    const zone = { zoneId: 'M2' as ZoneId, card: makeCard({ cardCode: 44444 }), cardCount: 1, renderMode: 'terrain' as const, gridArea: 'mz2' };
+    component.onOpponentCardLongPress(zone);
 
     expect(events).toEqual([{ cardCode: 44444, forceExpanded: true }]);
   });
@@ -536,18 +583,13 @@ describe('PvpBoardContainerComponent — action dispatch + clicks (C4.2)', () =>
     expect(events).toEqual([77777]);
   });
 
-  it('onEmzCardContextMenu preventDefaults + emits inspect forceExpanded', () => {
+  it('onEmzCardLongPress emits inspect forceExpanded', () => {
     fixture.detectChanges();
     const events: Array<{ cardCode: number; forceExpanded?: boolean }> = [];
     component.cardInspectRequest.subscribe(e => events.push({ cardCode: e.cardCode, forceExpanded: e.forceExpanded }));
 
-    let prevented = false;
-    component.onEmzCardContextMenu(
-      { preventDefault: () => { prevented = true; } } as unknown as MouseEvent,
-      makeCard({ cardCode: 55555 }),
-    );
+    component.onEmzCardLongPress('EMZ_L', makeCard({ cardCode: 55555 }), false);
 
-    expect(prevented).toBeTrue();
     expect(events).toEqual([{ cardCode: 55555, forceExpanded: true }]);
   });
 });

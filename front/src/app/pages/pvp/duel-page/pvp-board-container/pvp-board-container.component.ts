@@ -272,7 +272,7 @@ export class PvpBoardContainerComponent implements AfterViewInit {
   readonly actionResponse = output<{ action: number; index: number | null }>();
   readonly menuRequest = output<{ zoneId: ZoneId; element: HTMLElement; actions: CardAction[] }>();
   readonly zonePillRequest = output<{ zoneId: ZoneId; playerIndex: number; sourceEvent: MouseEvent }>();
-  readonly cardInspectRequest = output<{ cardCode: number; liveCard?: CardOnField; forceExpanded?: boolean }>();
+  readonly cardInspectRequest = output<{ cardCode: number; liveCard?: CardOnField; forceExpanded?: boolean; companion?: boolean }>();
   // Click on an XYZ monster's overlay-count badge — opens the overlay
   // materials as a browsable pile. `playerIndex` is the relative owner.
   readonly xyzOverlayRequest = output<{ materials: number[]; playerIndex: number; sourceEvent: MouseEvent }>();
@@ -492,47 +492,54 @@ export class PvpBoardContainerComponent implements AfterViewInit {
     }
   }
 
-  onZoneCardClick(event: MouseEvent, zone: ZoneRenderData): void {
-    if (this.effectiveReadOnly()) {
-      // Read-only path (replay / spectator) — tap = inspect direct, no action ever possible.
-      if (zone.card?.cardCode) {
-        this.cardInspectRequest.emit({ cardCode: zone.card.cardCode, liveCard: zone.card });
-      }
-      return;
-    }
-    const actions = this.getActionsForZone(zone.zoneId);
+  /**
+   * Card code the viewer is allowed to inspect, or null. A face-down card is
+   * inspectable only when its identity is known to the viewer — i.e. its zone
+   * key is in `revealedZoneKeys` (own Set cards in a duel, every Set card in a
+   * replay). An opponent's Set card stays hidden even if a code reached the
+   * client (SOLO's omniscient feed).
+   */
+  private inspectableCode(card: CardOnField | null | undefined, zoneKey: string): number | null {
+    if (!card?.cardCode) return null;
+    if (isFaceUp(card.position) || this.revealedZoneKeys().has(zoneKey)) return card.cardCode;
+    return null;
+  }
+
+  /**
+   * Left click on a field card. The card detail always opens; when the card
+   * also has actions, the action menu opens alongside it (`companion`).
+   * Right-click is left to the cancel / pass handlers (see `onCardContextMenu`).
+   */
+  private handleFieldCardClick(event: MouseEvent, zoneId: ZoneId, card: CardOnField, zoneKey: string, ownCard: boolean): void {
+    const code = this.inspectableCode(card, zoneKey);
+    const actions = ownCard && !this.effectiveReadOnly() ? this.getActionsForZone(zoneId) : [];
     if (actions.length > 0) {
-      this.menuRequest.emit({
-        zoneId: zone.zoneId,
-        element: event.currentTarget as HTMLElement,
-        actions,
-      });
-    } else if (zone.card?.cardCode) {
-      // B2 fallback (Direction B, Master Duel-style, 2026-06-05) — no action
-      // available for this card right now ; primary affordance defaults to inspect.
-      this.cardInspectRequest.emit({ cardCode: zone.card.cardCode, liveCard: zone.card });
+      this.menuRequest.emit({ zoneId, element: event.currentTarget as HTMLElement, actions });
+    }
+    if (code) {
+      this.cardInspectRequest.emit({ cardCode: code, liveCard: card, companion: actions.length > 0 });
     }
   }
 
-  onZoneCardContextMenu(event: MouseEvent, zone: ZoneRenderData): void {
+  onZoneCardClick(event: MouseEvent, zone: ZoneRenderData): void {
+    if (!zone.card) return;
+    this.handleFieldCardClick(event, zone.zoneId, zone.card, `${zone.zoneId}-0`, true);
+  }
+
+  // Right-click on a card no longer inspects (that moved to left click): it
+  // only suppresses the browser menu and keeps bubbling to the document-level
+  // cancel / pass handlers (prompt dialog, zone highlight).
+  onCardContextMenu(event: MouseEvent): void {
     event.preventDefault();
-    if (zone.card?.cardCode) {
-      this.cardInspectRequest.emit({
-        cardCode: zone.card.cardCode,
-        liveCard: zone.card,
-        forceExpanded: true,
-      });
-    }
   }
 
   onZoneCardLongPress(zone: ZoneRenderData): void {
-    if (zone.card?.cardCode) {
-      this.cardInspectRequest.emit({
-        cardCode: zone.card.cardCode,
-        liveCard: zone.card,
-        forceExpanded: true,
-      });
-    }
+    this.emitLongPressInspect(zone.card, `${zone.zoneId}-0`);
+  }
+
+  private emitLongPressInspect(card: CardOnField | null, zoneKey: string): void {
+    const code = this.inspectableCode(card, zoneKey);
+    if (code) this.cardInspectRequest.emit({ cardCode: code, liveCard: card!, forceExpanded: true });
   }
 
   // Dedicated affordance: open the overlay materials pile without firing the
@@ -704,51 +711,24 @@ export class PvpBoardContainerComponent implements AfterViewInit {
   });
 
 
-  onEmzCardClick(event: MouseEvent, zoneId: ZoneId, card: CardOnField): void {
-    if (this.effectiveReadOnly()) {
-      if (card.cardCode) this.cardInspectRequest.emit({ cardCode: card.cardCode, liveCard: card });
-      return;
-    }
-    const actions = this.getActionsForZone(zoneId);
-    if (actions.length > 0) {
-      this.menuRequest.emit({ zoneId, element: event.currentTarget as HTMLElement, actions });
-    } else if (card.cardCode) {
-      // B2 fallback (Direction B, 2026-06-05).
-      this.cardInspectRequest.emit({ cardCode: card.cardCode, liveCard: card });
-    }
+  onEmzCardClick(event: MouseEvent, zoneId: ZoneId, card: CardOnField, isOpponent: boolean): void {
+    this.handleFieldCardClick(event, zoneId, card, `${zoneId}-${isOpponent ? 1 : 0}`, !isOpponent);
   }
 
-  onEmzCardContextMenu(event: MouseEvent, card: CardOnField): void {
-    event.preventDefault();
-    if (card.cardCode) {
-      this.cardInspectRequest.emit({ cardCode: card.cardCode, liveCard: card, forceExpanded: true });
-    }
-  }
-
-  onEmzCardLongPress(card: CardOnField): void {
-    if (card.cardCode) {
-      this.cardInspectRequest.emit({ cardCode: card.cardCode, liveCard: card, forceExpanded: true });
-    }
+  onEmzCardLongPress(zoneId: ZoneId, card: CardOnField, isOpponent: boolean): void {
+    this.emitLongPressInspect(card, `${zoneId}-${isOpponent ? 1 : 0}`);
   }
 
   // Opponent-side terrain (read-only by construction — the player has no
-  // actionable affordance on cards they don't own). Tap = inspect direct ;
-  // long-press / right-click = inspect forceExpanded (full inspector).
-  onOpponentCardTap(card: CardOnField): void {
-    if (card.cardCode) this.cardInspectRequest.emit({ cardCode: card.cardCode, liveCard: card });
+  // actionable affordance on cards they don't own). Tap = inspect, unless the
+  // card is face-down and unrevealed.
+  onOpponentCardTap(event: MouseEvent, zone: ZoneRenderData): void {
+    if (!zone.card) return;
+    this.handleFieldCardClick(event, zone.zoneId, zone.card, `${zone.zoneId}-1`, false);
   }
 
-  onOpponentCardContextMenu(event: MouseEvent, card: CardOnField): void {
-    event.preventDefault();
-    if (card.cardCode) {
-      this.cardInspectRequest.emit({ cardCode: card.cardCode, liveCard: card, forceExpanded: true });
-    }
-  }
-
-  onOpponentCardLongPress(card: CardOnField): void {
-    if (card.cardCode) {
-      this.cardInspectRequest.emit({ cardCode: card.cardCode, liveCard: card, forceExpanded: true });
-    }
+  onOpponentCardLongPress(zone: ZoneRenderData): void {
+    this.emitLongPressInspect(zone.card, `${zone.zoneId}-1`);
   }
 
   onPhaseAction(event: { action: number; index: number | null }): void {

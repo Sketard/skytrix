@@ -436,6 +436,26 @@ describe('filterMessage', () => {
       expect(oppS2.cards[0].position).toBe(POSITION.FACEDOWN_DEFENSE); // position preserved
     });
 
+    it('should sanitize opponent Set Spell/Trap reported with combined POS_FACEDOWN (0x0A)', () => {
+      const state = boardState();
+      const POS_FACEDOWN = (POSITION.FACEDOWN_ATTACK | POSITION.FACEDOWN_DEFENSE) as Position;
+      state.players[1].zones.push(zone('S3', [card(1450, POS_FACEDOWN)]));
+      const result = filterMessage({ type: 'BOARD_STATE', data: state } as any, 0) as any;
+      const oppS3 = result.data.players[1].zones.find((z: any) => z.zoneId === 'S3');
+      expect(oppS3.cards[0].cardCode).toBeNull();
+      expect(oppS3.cards[0].name).toBeNull();
+      expect(oppS3.cards[0].position).toBe(POS_FACEDOWN);
+    });
+
+    it('should NOT sanitize a face-up Spell/Trap reported with combined POS_FACEUP (0x05)', () => {
+      const state = boardState();
+      const POS_FACEUP = (POSITION.FACEUP_ATTACK | POSITION.FACEUP_DEFENSE) as Position;
+      state.players[1].zones.push(zone('S4', [card(1460, POS_FACEUP)]));
+      const result = filterMessage({ type: 'BOARD_STATE', data: state } as any, 0) as any;
+      const oppS4 = result.data.players[1].zones.find((z: any) => z.zoneId === 'S4');
+      expect(oppS4.cards[0].cardCode).toBe(1460);
+    });
+
     it('should NOT sanitize opponent face-up field cards', () => {
       const msg = { type: 'BOARD_STATE', data: boardState() } as any;
       const result = filterMessage(msg, 0) as any;

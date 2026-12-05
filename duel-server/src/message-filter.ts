@@ -335,8 +335,10 @@ function sanitizeOpponentBoard(board: PlayerBoardState): PlayerBoardState {
 }
 
 function sanitizeFaceDownCard(card: CardOnField): CardOnField {
-  const isFaceDown = card.position === POSITION.FACEDOWN_ATTACK ||
-    card.position === POSITION.FACEDOWN_DEFENSE;
+  // Bitmask test, not equality: OCGCore reports a Set Spell/Trap with the
+  // combined POS_FACEDOWN (0x0A = FACEDOWN_ATTACK | FACEDOWN_DEFENSE). An
+  // equality check let every opponent Set Spell/Trap leak its identity.
+  const isFaceDown = (card.position & (POSITION.FACEUP_ATTACK | POSITION.FACEUP_DEFENSE)) === 0;
   if (isFaceDown) {
     return {
       ...card,

@@ -36,7 +36,7 @@
                     (focus)="onCardHover(entry.originalIndex)"
                     (blur)="onCardLeave()"
                     (appLongPress)="onCardLongPress(entry.originalIndex)"
-                    (contextmenu)="onCardContextMenu(entry.originalIndex, $event)"
+                    (contextmenu)="onCardContextMenu($event)"
                     [disabled]="answered && !readOnly"
                     type="button"
                     [attr.aria-label]="effectBadge(entry.originalIndex) !== null

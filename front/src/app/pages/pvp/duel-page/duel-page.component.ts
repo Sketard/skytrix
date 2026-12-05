@@ -47,6 +47,7 @@ import { TargetIndicatorManager } from './target-indicator-manager';
 import { BufferReplayBuilder } from './buffer-replay-builder';
 import { RoomStateMachineService } from './room-state-machine.service';
 import { CardInspectionService } from './card-inspection.service';
+import { isInsideCardInspector } from './click-outside.utils';
 import { DuelConnectionEffectsService } from './duel-connection-effects.service';
 import { SoloModeEffectsService } from './solo-mode-effects.service';
 import { DuelPromptEffectsService } from './duel-prompt-effects.service';
@@ -938,6 +939,7 @@ export class DuelPageComponent implements OnInit, OnDestroy {
     // The click that opened the browser is still bubbling to `document` here —
     // skip it. Identified by reference: the very event passed to onZonePillRequest.
     if (event === this._zoneBrowserOpeningClick || !this.zoneBrowserState()) return;
+    if (isInsideCardInspector(event.target)) return;
     const zoneEl = document.querySelector('app-pvp-zone-browser-overlay');
     if (!zoneEl || !zoneEl.contains(event.target as Node)) {
       zoneEl?.querySelector('.zone-browser')?.classList.add('zone-browser--closing');
@@ -1062,18 +1064,18 @@ export class DuelPageComponent implements OnInit, OnDestroy {
     await this.cardInspection.inspectByCode(cardCode, forceExpanded);
   }
 
-  async onCardInspectRequest(event: { cardCode: number; liveCard?: CardOnField; forceExpanded?: boolean }): Promise<void> {
-    // Direction B (Master Duel-style, 2026-06-05) — children now signal
-    // intent via `forceExpanded`. Long-press / right-click / SELECT_CHAIN
-    // dblclick set it ; B2 tap fallback leaves it undefined (soft inspect).
-    await this.cardInspection.inspectByCode(event.cardCode, event.forceExpanded ?? false, event.liveCard);
+  async onCardInspectRequest(event: { cardCode: number; liveCard?: CardOnField; forceExpanded?: boolean; companion?: boolean }): Promise<void> {
+    // Left click always inspects ; `companion` marks an inspect opened next to
+    // an action menu (skipped on narrow viewports — see CardInspectionService).
+    // Long-press / SELECT_CHAIN dblclick set `forceExpanded`.
+    await this.cardInspection.inspectByCode(event.cardCode, event.forceExpanded ?? false, event.liveCard, event.companion ?? false);
   }
 
-  async onLongPressInspect(event: { cardCode: number; liveCard?: CardOnField }): Promise<void> {
+  async onLongPressInspect(event: { cardCode: number; liveCard?: CardOnField; companion?: boolean }): Promise<void> {
     // Kept for F23 binding compatibility — `pvp-prompt-dialog` subscribes
-    // to a child output named `longPressInspect` via string lookup. Always
-    // opens the inspector full-screen.
-    await this.cardInspection.inspectByCode(event.cardCode, true, event.liveCard);
+    // to a child output named `longPressInspect` via string lookup. Also
+    // carries the prompt grid's left-click inspect (`companion: true`).
+    await this.cardInspection.inspectByCode(event.cardCode, true, event.liveCard, event.companion ?? false);
   }
 
   onPreTargetCards(cards: CardInfo[]): void {
@@ -1145,6 +1147,8 @@ export class DuelPageComponent implements OnInit, OnDestroy {
     if (actions.length > 0) {
       this.closeZoneBrowser();
       this.openCardActionMenu(event.element, actions, prompt.type);
+      // Detail shown alongside the menu (desktop only — companion inspect).
+      void this.cardInspection.inspectByCode(event.cardCode, false, null, true);
     } else {
       void this.inspectCardByCode(event.cardCode);
     }

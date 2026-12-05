@@ -9,6 +9,11 @@ import { CardInspectorComponent } from '../../../../components/card-inspector/ca
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CardInspectorComponent],
+  host: {
+    // Left click now inspects cards picked inside a prompt — the inspector
+    // must sit above the prompt dialog while one is open.
+    '[class.above-prompt]': 'promptActive()',
+  },
 })
 export class PvpCardInspectorWrapperComponent {
   private readonly destroyRef = inject(DestroyRef);

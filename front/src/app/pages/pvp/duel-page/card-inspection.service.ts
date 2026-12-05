@@ -14,6 +14,13 @@ function buildLiveOverlay(card: CardOnField | null | undefined): CardLiveOverlay
   };
 }
 
+/** Below the tablet breakpoint (768px) the inspector renders as a centered modal. */
+function isCompactViewport(): boolean {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && !window.matchMedia('(min-width: 768px)').matches;
+}
+
 /**
  * Manages card inspection state: loading card data with generation-based
  * race protection, and exposing the inspected card signal.
@@ -39,11 +46,19 @@ export class CardInspectionService {
     this.cardDataCache = cardDataCache;
   }
 
+  /**
+   * @param companion the inspect accompanies another affordance opened by the
+   *   same click (action menu, prompt card selection). On narrow viewports the
+   *   inspector is a centered modal that would cover that affordance, so a
+   *   companion inspect is skipped there — touch users keep long-press.
+   */
   async inspectByCode(
     cardCode: number,
     forceExpanded = false,
     liveCard?: CardOnField | null,
+    companion = false,
   ): Promise<void> {
+    if (companion && isCompactViewport()) return;
     this.inspectorForceExpanded.set(forceExpanded);
     const gen = ++this.inspectGeneration;
 

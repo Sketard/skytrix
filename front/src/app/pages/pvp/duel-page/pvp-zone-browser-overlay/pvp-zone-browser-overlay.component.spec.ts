@@ -49,21 +49,6 @@ describe('PvpZoneBrowserOverlayComponent — Direction B gesture split (2026-06-
     expect(inspectEmitted).toBeFalse();
   });
 
-  it('onCardContextMenu preventDefaults + stopPropagation + emits inspectCard', () => {
-    const events: number[] = [];
-    component.inspectCard.subscribe(e => events.push(e));
-    let prevented = false;
-    let stopped = false;
-    const ev = {
-      preventDefault: () => { prevented = true; },
-      stopPropagation: () => { stopped = true; },
-    } as unknown as MouseEvent;
-    component.onCardContextMenu(makeCard({ cardCode: 333 }), ev);
-    expect(prevented).toBeTrue();
-    expect(stopped).toBeTrue();
-    expect(events).toEqual([333]);
-  });
-
   it('onCardLongPress emits inspectCard', () => {
     const events: number[] = [];
     component.inspectCard.subscribe(e => events.push(e));
@@ -86,7 +71,6 @@ describe('PvpZoneBrowserOverlayComponent — Direction B gesture split (2026-06-
     component.inspectCard.subscribe(() => { any = true; });
     const facedown = makeCard({ cardCode: null });
     component.onCardClick(facedown, 0, { currentTarget: document.createElement('button') } as unknown as MouseEvent);
-    component.onCardContextMenu(facedown, { preventDefault: () => undefined, stopPropagation: () => undefined } as unknown as MouseEvent);
     component.onCardLongPress(facedown);
     expect(any).toBeFalse();
   });

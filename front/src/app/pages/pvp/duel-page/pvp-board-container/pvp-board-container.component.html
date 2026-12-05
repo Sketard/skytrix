@@ -115,6 +115,8 @@
             @if (opponentDeckCount() > 0) {
               <img src="assets/images/card_back.jpg" alt="Deck" class="card-art">
             }
+            <span class="pile-count" [class.pile-count--empty]="opponentDeckCount() === 0"
+                  [attr.aria-label]="'Deck: ' + opponentDeckCount()">{{ opponentDeckCount() }}</span>
           </div>
         } @else if (zone.renderMode === 'pile-facedown') {
           <div class="zone-pile zone-pile--stack"
@@ -153,9 +155,9 @@
                [attr.aria-label]="isFaceUp(zone.card.position) ? buildAriaLabel(zone.card) : 'Face-down card'"
                (mouseenter)="onLinkedHover(zone.zoneId + '-1')"
                (mouseleave)="onLinkedLeave()"
-               (click)="onOpponentCardTap(zone.card)"
-               (contextmenu)="onOpponentCardContextMenu($event, zone.card)"
-               (appLongPress)="onOpponentCardLongPress(zone.card)">
+               (click)="onOpponentCardTap($event, zone)"
+               (contextmenu)="onCardContextMenu($event)"
+               (appLongPress)="onOpponentCardLongPress(zone)">
             @if (zone.card.overlayMaterials.length > 0) {
               <div class="xyz-material-stack" [attr.data-count]="zone.card.overlayMaterials.length >= 3 ? 3 : zone.card.overlayMaterials.length">
                 @if (zone.card.overlayMaterials.length >= 3) {
@@ -256,9 +258,9 @@
                [attr.aria-label]="isFaceUp(card.position) ? buildAriaLabel(card) : 'Face-down card'"
                (mouseenter)="onLinkedHover(emz.zoneId + '-' + (emz.isOpponent ? '1' : '0'))"
                (mouseleave)="onLinkedLeave()"
-               (click)="onEmzCardClick($event, emz.zoneId, card)"
-               (contextmenu)="onEmzCardContextMenu($event, card)"
-               (appLongPress)="onEmzCardLongPress(card)">
+               (click)="onEmzCardClick($event, emz.zoneId, card, emz.isOpponent)"
+               (contextmenu)="onCardContextMenu($event)"
+               (appLongPress)="onEmzCardLongPress(emz.zoneId, card, emz.isOpponent)">
             @if (card.overlayMaterials.length > 0) {
               <div class="xyz-material-stack" [attr.data-count]="card.overlayMaterials.length >= 3 ? 3 : card.overlayMaterials.length">
                 @if (card.overlayMaterials.length >= 3) {
@@ -381,6 +383,8 @@
             @if (playerDeckCount() > 0) {
               <img src="assets/images/card_back.jpg" alt="Deck" class="card-art">
             }
+            <span class="pile-count" [class.pile-count--empty]="playerDeckCount() === 0"
+                  [attr.aria-label]="'Deck: ' + playerDeckCount()">{{ playerDeckCount() }}</span>
           </div>
         } @else if (zone.renderMode === 'pile-facedown') {
           <div class="zone-pile zone-pile--stack"
@@ -427,7 +431,7 @@
                (mouseenter)="onLinkedHover(zone.zoneId + '-0')"
                (mouseleave)="onLinkedLeave()"
                (click)="onZoneCardClick($event, zone)"
-               (contextmenu)="onZoneCardContextMenu($event, zone)"
+               (contextmenu)="onCardContextMenu($event)"
                (appLongPress)="onZoneCardLongPress(zone)">
             @if (zone.card.overlayMaterials.length > 0) {
               <div class="xyz-material-stack" [attr.data-count]="zone.card.overlayMaterials.length >= 3 ? 3 : zone.card.overlayMaterials.length">

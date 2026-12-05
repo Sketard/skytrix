@@ -178,15 +178,17 @@ describe('PromptCardGridComponent — effect discriminator', () => {
     expect(c.selectedIndices().size).toBe(0); // selection suppressed
   });
 
-  it('onCardContextMenu emits inspect and preventDefaults the event', () => {
+  it('onCardContextMenu only preventDefaults — right-click bubbles to the dialog cancel', () => {
     const c = make(selectChain([chainCard(100, 0, 0x101), chainCard(100, 0, 0x102)]));
     const events: { cardCode: number }[] = [];
     c.longPressInspect.subscribe(e => events.push(e));
     let prevented = false;
-    const ev = { preventDefault: () => { prevented = true; } } as unknown as MouseEvent;
-    c.onCardContextMenu(0, ev);
+    let stopped = false;
+    const ev = { preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; } } as unknown as MouseEvent;
+    c.onCardContextMenu(ev);
     expect(prevented).toBeTrue();
-    expect(events).toEqual([{ cardCode: 100 }]);
+    expect(stopped).toBeFalse();
+    expect(events).toEqual([]);
   });
 
   it('dblclickCard on SELECT_CHAIN emits inspect (no selection / confirm)', () => {
@@ -198,13 +200,24 @@ describe('PromptCardGridComponent — effect discriminator', () => {
     expect(c.selectedIndices().size).toBe(0);
   });
 
-  it('tap (toggleCard) on SELECT_CHAIN no longer emits inspect', () => {
+  it('tap (toggleCard) selects AND emits a companion inspect', () => {
     const c = make(selectChain([chainCard(100, 0, 0x101), chainCard(100, 0, 0x102)]));
-    let emitted = false;
-    c.longPressInspect.subscribe(() => { emitted = true; });
+    const events: { cardCode: number; companion?: boolean }[] = [];
+    c.longPressInspect.subscribe(e => events.push(e));
     c.toggleCard(0);
-    expect(emitted).toBeFalse();
+    expect(events).toEqual([{ cardCode: 100, companion: true }]);
     expect(c.selectedIndices().size).toBe(1); // selection went through
+  });
+
+  it('tap on an unconfirmed opponent face-down card selects but never inspects', () => {
+    const hidden: CardInfo = { ...chainCard(300, 1), player: 1, position: 0x0A };
+    const c = make(selectChain([hidden, chainCard(100, 0, 0x101)]));
+    c.promptData = { type: 'SELECT_CARD', player: 0, min: 1, max: 1, cards: [hidden], cancelable: false };
+    c.ownPlayerIndex = 0;
+    const events: { cardCode: number }[] = [];
+    c.longPressInspect.subscribe(e => events.push(e));
+    c.toggleCard(0);
+    expect(events).toEqual([]);
   });
 
   it('returns null for non-SELECT_CHAIN prompts', () => {

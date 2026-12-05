@@ -44,7 +44,7 @@ export class PvpHandRowComponent {
   readonly expansionSlots = input(0);
 
   readonly handCardAction = output<{ index: number; element: HTMLElement }>();
-  readonly cardInspectRequest = output<{ cardCode: number; forceExpanded?: boolean }>();
+  readonly cardInspectRequest = output<{ cardCode: number; forceExpanded?: boolean; companion?: boolean }>();
 
   constructor() {
     const mql = window.matchMedia('(max-height: 500px)');
@@ -133,30 +133,35 @@ export class PvpHandRowComponent {
     this.hoveredIndex.set(null);
   }
 
+  /** Code the viewer may inspect: own hand / replay → real code ; opponent → only when revealed. */
+  private visibleCode(index: number): number {
+    if (this.isPlayerSide() || this.replayMode()) return this.cards()[index]?.cardCode ?? 0;
+    return this.revealedCardCodes().get(index) ?? 0;
+  }
+
   onCardTap(index: number, event: MouseEvent): void {
     this.selectedIndex.set(index);
-    const card = this.cards()[index];
-    const cardCode = card?.cardCode ?? 0;
+    const cardCode = this.visibleCode(index);
     const isActionable = this.side() === 'player' && this.actionableCardIndices().has(index);
     if (isActionable) {
       this.handCardAction.emit({ index, element: event.currentTarget as HTMLElement });
-      return;
     }
-    // B2 fallback (Direction B, Master Duel-style, 2026-06-05) — a tap on
-    // a non-actionable hand card has no other useful intent than inspecting
-    // it. Direction B doesn't say "tap = act ALWAYS", it says "tap = primary
-    // affordance for context". The primary affordance here is inspect.
-    if (cardCode) this.cardInspectRequest.emit({ cardCode });
+    // Left click always shows the card detail ; when the card is actionable
+    // it opens alongside the action menu (`companion`). The opponent side
+    // emits 0 for an unrevealed card → the parent shows the "unknown" back.
+    if (cardCode || this.side() === 'opponent') {
+      this.cardInspectRequest.emit({ cardCode, companion: isActionable });
+    }
   }
 
-  onCardContextMenu(index: number, event: MouseEvent): void {
+  // Right-click no longer inspects (moved to left click) — it only suppresses
+  // the browser menu and keeps bubbling to the cancel / pass handlers.
+  onCardContextMenu(event: MouseEvent): void {
     event.preventDefault();
-    const cardCode = this.cards()[index]?.cardCode ?? 0;
-    if (cardCode) this.cardInspectRequest.emit({ cardCode, forceExpanded: true });
   }
 
   onCardLongPress(index: number): void {
-    const cardCode = this.cards()[index]?.cardCode ?? 0;
-    if (cardCode) this.cardInspectRequest.emit({ cardCode, forceExpanded: true });
+    const cardCode = this.visibleCode(index);
+    if (cardCode || this.side() === 'opponent') this.cardInspectRequest.emit({ cardCode, forceExpanded: true });
   }
 }

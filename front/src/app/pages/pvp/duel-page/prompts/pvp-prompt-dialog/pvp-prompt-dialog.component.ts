@@ -137,7 +137,7 @@ export class PvpPromptDialogComponent implements AfterViewInit, OnDestroy {
   readonly trapFocusActive = computed(() => this.dialogState() === 'open');
 
   readonly dialogExpanded = output<boolean>();
-  readonly longPressInspect = output<{ cardCode: number }>();
+  readonly longPressInspect = output<{ cardCode: number; companion?: boolean }>();
   readonly preTargetCards = output<CardInfo[]>();
 
   private pendingAttach: { prompt: Prompt; componentType: Type<PromptSubComponent> } | null = null;
@@ -548,8 +548,8 @@ export class PvpPromptDialogComponent implements AfterViewInit, OnDestroy {
 
     const rawInstance = ref.instance as unknown as Record<string, unknown>;
     if ('longPressInspect' in rawInstance && rawInstance['longPressInspect']) {
-      this.longPressSubscription = (rawInstance['longPressInspect'] as { subscribe: (fn: (e: { cardCode: number }) => void) => { unsubscribe(): void } })
-        .subscribe((e: { cardCode: number }) => this.longPressInspect.emit(e));
+      this.longPressSubscription = (rawInstance['longPressInspect'] as { subscribe: (fn: (e: { cardCode: number; companion?: boolean }) => void) => { unsubscribe(): void } })
+        .subscribe((e: { cardCode: number; companion?: boolean }) => this.longPressInspect.emit(e));
     }
     if ('preTargetCards' in rawInstance && rawInstance['preTargetCards']) {
       this.preTargetSubscription = (rawInstance['preTargetCards'] as { subscribe: (fn: (cards: CardInfo[]) => void) => { unsubscribe(): void } })

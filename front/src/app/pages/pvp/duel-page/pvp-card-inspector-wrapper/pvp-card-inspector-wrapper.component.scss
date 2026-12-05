@@ -11,6 +11,17 @@
   z-index: z.$z-pvp-card-inspector;
 }
 
+// Prompt open: stay above the prompt dialog (centered, 50dvw wide) and shrink
+// into the free left margin so the dialog's cards stay visible. Chain overlay
+// (950) still wins.
+:host(.above-prompt) {
+  z-index: z.$z-pvp-prompt-sheet + 1;
+
+  app-card-inspector {
+    --inspector-width: min(380px, max(280px, calc(25dvw - 24px)));
+  }
+}
+
 .inspector-compact {
   pointer-events: auto;
   position: absolute;

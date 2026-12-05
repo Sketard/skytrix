@@ -5,7 +5,7 @@
             [class.card-slot--last]="isLastAssigned($index)"
             (click)="toggleCard($index)"
             (appLongPress)="onCardLongPress($index)"
-            (contextmenu)="onCardContextMenu($index, $event)"
+            (contextmenu)="onCardContextMenu($event)"
             [disabled]="answered && !readOnly"
             type="button"
             [attr.aria-label]="card.name">

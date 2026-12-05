@@ -44,7 +44,7 @@ export class PvpZoneBrowserOverlayComponent {
 
   // Direction B (Master Duel-style, 2026-06-05) — split into two outputs :
   // `cardClick` = primary affordance (parent decides: action menu or B2 inspect) ;
-  // `inspectCard` = explicit inspect gesture (long-press / right-click).
+  // `inspectCard` = explicit inspect gesture (touch long-press).
   // The parent (`duel-page.onZoneBrowserAction`) holds the B2 dispatch.
   readonly cardClick = output<{ cardCode: number; sequence: number; element: HTMLElement }>();
   readonly inspectCard = output<number>();
@@ -109,17 +109,8 @@ export class PvpZoneBrowserOverlayComponent {
     });
   }
 
-  onCardContextMenu(card: CardOnField, event: MouseEvent): void {
-    // Don't preventDefault here — the host `<div>` already wires
-    // `(contextmenu)="close(); $event.preventDefault()"` to close the
-    // overlay on right-click. We stop propagation so the host's handler
-    // doesn't fire (we want inspect, not close), and we preventDefault
-    // ourselves to suppress the browser context menu.
-    event.preventDefault();
-    event.stopPropagation();
-    if (!card.cardCode) return;
-    this.inspectCard.emit(card.cardCode);
-  }
+  // Right-click on a card is no longer an inspect gesture (left click shows
+  // the detail): it bubbles to the host `(contextmenu)` and closes the browser.
 
   onCardLongPress(card: CardOnField): void {
     if (!card.cardCode) return;

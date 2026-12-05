@@ -67,7 +67,7 @@ export class PromptCardGridComponent implements PromptSubComponent<CardGridPromp
   response = new EventEmitter<unknown>();
   @HostBinding('class.read-only') readOnly = false;
   preSelectedResponse: unknown = undefined;
-  longPressInspect = new EventEmitter<{ cardCode: number }>();
+  longPressInspect = new EventEmitter<{ cardCode: number; companion?: boolean }>();
   preTargetCards = new EventEmitter<CardInfo[]>();
   excludedCards: CardInfo[] = [];
   revealedCards: CardInfo[] = [];
@@ -306,11 +306,21 @@ export class PromptCardGridComponent implements PromptSubComponent<CardGridPromp
   private static readonly CARD_BACK = 'assets/images/card_back.jpg';
 
   getCardImageUrl(card: CardInfo): string {
-    if (card.position != null && !isFaceUp(card.position) && card.player !== this.ownPlayerIndex) {
-      const key = `${card.location}-${card.player}-${card.sequence}`;
-      if (!this.confirmedCardKeys.has(key)) return PromptCardGridComponent.CARD_BACK;
-    }
+    if (this.isHiddenFromViewer(card)) return PromptCardGridComponent.CARD_BACK;
     return this.artService.resolveUrl(card.cardCode);
+  }
+
+  /** Opponent face-down card not revealed by MSG_CONFIRM_CARDS — rendered as a card back, never inspectable. */
+  private isHiddenFromViewer(card: CardInfo): boolean {
+    if (card.position == null || isFaceUp(card.position) || card.player === this.ownPlayerIndex) return false;
+    return !this.confirmedCardKeys.has(`${card.location}-${card.player}-${card.sequence}`);
+  }
+
+  /** Card code the viewer may inspect, or 0. */
+  private inspectableCode(index: number): number {
+    const card = this.cards[index];
+    if (!card?.cardCode || this.isHiddenFromViewer(card)) return 0;
+    return card.cardCode;
   }
 
   /**
@@ -422,9 +432,9 @@ export class PromptCardGridComponent implements PromptSubComponent<CardGridPromp
     this.hoverIndex.set(null);
   }
 
-  // --- Touch long-press + right-click → inspect or effect panel --------------
-  // Direction B (Master Duel-style, 2026-06-05). Touch long-press and
-  // right-click both target the inspector, except inside SELECT_CHAIN where
+  // --- Left click / touch long-press → inspect or effect panel ---------------
+  // Left click selects AND shows the card detail (`toggleCard`). Touch
+  // long-press targets the inspector, except inside SELECT_CHAIN where
   // long-press keeps its legacy "open effect panel" role (cards that carry
   // effect text — pre-existing UX since chains can have multiple effects per
   // card). When the long-press fires, `longPressFired` is set so the trailing
@@ -440,14 +450,15 @@ export class PromptCardGridComponent implements PromptSubComponent<CardGridPromp
       this.onCardHover(originalIndex);
       return;
     }
-    const cardCode = this.cards[originalIndex]?.cardCode;
+    const cardCode = this.inspectableCode(originalIndex);
     if (cardCode) this.longPressInspect.emit({ cardCode });
   }
 
-  onCardContextMenu(originalIndex: number, event: MouseEvent): void {
+  // Right-click no longer inspects — it bubbles to the prompt dialog's
+  // document-level handler (cancel / pass). preventDefault keeps the
+  // browser menu away in read-only mode, where that handler is a no-op.
+  onCardContextMenu(event: MouseEvent): void {
     event.preventDefault();
-    const cardCode = this.cards[originalIndex]?.cardCode;
-    if (cardCode) this.longPressInspect.emit({ cardCode });
   }
 
   /** True right after a long press — `toggleCard` checks this to skip selection. */
@@ -481,7 +492,7 @@ export class PromptCardGridComponent implements PromptSubComponent<CardGridPromp
   dblclickCard(index: number): void {
     if (this.answered || this.readOnly) return;
     if (this.promptData?.type === 'SELECT_CHAIN') {
-      const cardCode = this.cards[index]?.cardCode;
+      const cardCode = this.inspectableCode(index);
       if (cardCode) this.longPressInspect.emit({ cardCode });
       return;
     }
@@ -495,10 +506,11 @@ export class PromptCardGridComponent implements PromptSubComponent<CardGridPromp
     if (this.answered) return;
     // A long press fired (effect panel or inspect) — the trailing click must not select.
     if (this.consumeLongPress()) return;
-    // Direction B (Master Duel-style, 2026-06-05) : tap = select only, never
-    // inspect. The inspector now opens via long-press / right-click / dblclick
-    // (SELECT_CHAIN) only — routed through `onCardLongPress` /
-    // `onCardContextMenu` / `dblclickCard`.
+    // Left click = select + show the card detail next to the prompt
+    // (`companion`: skipped on narrow viewports, where the inspector would
+    // cover the dialog). Read-only (replay) only inspects.
+    const inspectCode = this.inspectableCode(index);
+    if (inspectCode) this.longPressInspect.emit({ cardCode: inspectCode, companion: !this.readOnly });
     if (this.readOnly) return;
 
     if (this.promptData?.type === 'SELECT_SUM') {

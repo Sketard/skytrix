@@ -31,7 +31,9 @@ export function buildFaceDownZoneKeys(players: PlayerBoardState[], indices: numb
     if (!player) continue;
     for (const zone of player.zones) {
       for (const card of zone.cards) {
-        if (card && (card.position === POSITION.FACEDOWN_ATTACK || card.position === POSITION.FACEDOWN_DEFENSE)) {
+        // `!isFaceUp` (bitmask), not an equality test: a Set Spell/Trap carries
+        // the combined POS_FACEDOWN (0xA), which matches neither 0x2 nor 0x8.
+        if (card && !isFaceUp(card.position)) {
           keys.add(`${zone.zoneId}-${p}`);
         }
       }

@@ -33,7 +33,7 @@ export class PromptSortCardComponent implements PromptSubComponent<SortPrompt>, 
   response = new EventEmitter<unknown>();
   @HostBinding('class.read-only') readOnly = false;
   preSelectedResponse: unknown = undefined;
-  longPressInspect = new EventEmitter<{ cardCode: number }>();
+  longPressInspect = new EventEmitter<{ cardCode: number; companion?: boolean }>();
   answered = false;
 
   readonly orderedIndices = signal<number[]>([]);
@@ -70,10 +70,10 @@ export class PromptSortCardComponent implements PromptSubComponent<SortPrompt>, 
 
   toggleCard(index: number): void {
     if (this.answered) return;
-    // Direction B (Master Duel-style, 2026-06-05) : tap = sort logic only,
-    // never inspect. The inspector now opens via long-press (touch) or
-    // right-click (desktop) — routed through `onCardLongPress` /
-    // `onCardContextMenu`.
+    // Left click = sort logic + card detail next to the prompt (`companion`,
+    // skipped on narrow viewports). Touch long-press still inspects.
+    const cardCode = this.cards[index]?.cardCode;
+    if (cardCode) this.longPressInspect.emit({ cardCode, companion: !this.readOnly });
     if (this.readOnly) return;
 
     if (this.isLastAssigned(index)) {
@@ -88,10 +88,9 @@ export class PromptSortCardComponent implements PromptSubComponent<SortPrompt>, 
     if (cardCode) this.longPressInspect.emit({ cardCode });
   }
 
-  onCardContextMenu(index: number, event: MouseEvent): void {
+  // Right-click bubbles to the prompt dialog's cancel handler (no inspect).
+  onCardContextMenu(event: MouseEvent): void {
     event.preventDefault();
-    const cardCode = this.cards[index]?.cardCode;
-    if (cardCode) this.longPressInspect.emit({ cardCode });
   }
 
   reset(): void {

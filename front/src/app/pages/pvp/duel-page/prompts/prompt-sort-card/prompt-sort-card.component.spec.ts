@@ -23,12 +23,12 @@ function make(prompt: SortCardMsg): PromptSortCardComponent {
 }
 
 describe('PromptSortCardComponent — Direction B gestures (2026-06-05)', () => {
-  it('tap (toggleCard) does not emit inspect', () => {
+  it('tap (toggleCard) sorts AND emits a companion inspect', () => {
     const c = make(sortPrompt([card(100), card(200)]));
-    let emitted = false;
-    c.longPressInspect.subscribe(() => { emitted = true; });
+    const events: { cardCode: number; companion?: boolean }[] = [];
+    c.longPressInspect.subscribe(e => events.push(e));
     c.toggleCard(0);
-    expect(emitted).toBeFalse();
+    expect(events).toEqual([{ cardCode: 100, companion: true }]);
     expect(c.orderedIndices()).toEqual([0]); // sort logic still works
   });
 
@@ -40,14 +40,14 @@ describe('PromptSortCardComponent — Direction B gestures (2026-06-05)', () => 
     expect(events).toEqual([{ cardCode: 200 }]);
   });
 
-  it('onCardContextMenu emits inspect and preventDefaults the event', () => {
+  it('onCardContextMenu only preventDefaults — right-click is left to cancel', () => {
     const c = make(sortPrompt([card(100), card(200)]));
     const events: { cardCode: number }[] = [];
     c.longPressInspect.subscribe(e => events.push(e));
     let prevented = false;
     const ev = { preventDefault: () => { prevented = true; } } as unknown as MouseEvent;
-    c.onCardContextMenu(0, ev);
+    c.onCardContextMenu(ev);
     expect(prevented).toBeTrue();
-    expect(events).toEqual([{ cardCode: 100 }]);
+    expect(events).toEqual([]);
   });
 });

@@ -83,56 +83,66 @@ describe('PvpHandRowComponent — Direction B gestures (2026-06-05)', () => {
     fixture.detectChanges();
   });
 
-  it('tap on an actionable card emits handCardAction, NOT inspect', () => {
+  it('tap on an actionable card emits handCardAction AND a companion inspect', () => {
     fixture.componentRef.setInput('actionableCardIndices', new Set([0]));
     fixture.detectChanges();
     const actions: { index: number; element: HTMLElement }[] = [];
-    const inspects: { cardCode: number; forceExpanded?: boolean }[] = [];
+    const inspects: { cardCode: number; forceExpanded?: boolean; companion?: boolean }[] = [];
     component.handCardAction.subscribe(e => actions.push(e));
     component.cardInspectRequest.subscribe(e => inspects.push(e));
 
     component.onCardTap(0, { currentTarget: document.createElement('div') } as unknown as MouseEvent);
 
     expect(actions.length).toBe(1);
-    expect(inspects.length).toBe(0);
+    expect(inspects).toEqual([{ cardCode: 1001, companion: true }]);
   });
 
   it('tap on a non-actionable card (B2 fallback) emits inspect, NOT action', () => {
     fixture.componentRef.setInput('actionableCardIndices', new Set<number>());
     fixture.detectChanges();
     const actions: { index: number; element: HTMLElement }[] = [];
-    const inspects: { cardCode: number; forceExpanded?: boolean }[] = [];
+    const inspects: { cardCode: number; forceExpanded?: boolean; companion?: boolean }[] = [];
     component.handCardAction.subscribe(e => actions.push(e));
     component.cardInspectRequest.subscribe(e => inspects.push(e));
 
     component.onCardTap(1, { currentTarget: document.createElement('div') } as unknown as MouseEvent);
 
     expect(actions.length).toBe(0);
-    expect(inspects).toEqual([{ cardCode: 1002 }]);
+    expect(inspects).toEqual([{ cardCode: 1002, companion: false }]);
   });
 
-  it('opponent-side tap (non-actionable by definition) falls back to inspect', () => {
+  it('opponent-side tap never exposes an unrevealed card (emits 0 → unknown back)', () => {
     fixture.componentRef.setInput('side', 'opponent');
     fixture.componentRef.setInput('actionableCardIndices', new Set<number>());
     fixture.detectChanges();
-    const inspects: { cardCode: number; forceExpanded?: boolean }[] = [];
+    const inspects: { cardCode: number; forceExpanded?: boolean; companion?: boolean }[] = [];
     component.cardInspectRequest.subscribe(e => inspects.push(e));
     component.onCardTap(0, { currentTarget: document.createElement('div') } as unknown as MouseEvent);
-    expect(inspects).toEqual([{ cardCode: 1001 }]);
+    expect(inspects).toEqual([{ cardCode: 0, companion: false }]);
   });
 
-  it('onCardContextMenu preventDefaults + emits inspect forceExpanded', () => {
-    const inspects: { cardCode: number; forceExpanded?: boolean }[] = [];
+  it('opponent-side tap on a revealed card inspects the revealed code', () => {
+    fixture.componentRef.setInput('side', 'opponent');
+    fixture.componentRef.setInput('revealedCardCodes', new Map([[1, 4242]]));
+    fixture.detectChanges();
+    const inspects: { cardCode: number; forceExpanded?: boolean; companion?: boolean }[] = [];
+    component.cardInspectRequest.subscribe(e => inspects.push(e));
+    component.onCardTap(1, { currentTarget: document.createElement('div') } as unknown as MouseEvent);
+    expect(inspects).toEqual([{ cardCode: 4242, companion: false }]);
+  });
+
+  it('onCardContextMenu only preventDefaults — right-click no longer inspects', () => {
+    const inspects: { cardCode: number; forceExpanded?: boolean; companion?: boolean }[] = [];
     component.cardInspectRequest.subscribe(e => inspects.push(e));
     let prevented = false;
     const ev = { preventDefault: () => { prevented = true; } } as unknown as MouseEvent;
-    component.onCardContextMenu(0, ev);
+    component.onCardContextMenu(ev);
     expect(prevented).toBeTrue();
-    expect(inspects).toEqual([{ cardCode: 1001, forceExpanded: true }]);
+    expect(inspects).toEqual([]);
   });
 
   it('onCardLongPress emits inspect forceExpanded', () => {
-    const inspects: { cardCode: number; forceExpanded?: boolean }[] = [];
+    const inspects: { cardCode: number; forceExpanded?: boolean; companion?: boolean }[] = [];
     component.cardInspectRequest.subscribe(e => inspects.push(e));
     component.onCardLongPress(1);
     expect(inspects).toEqual([{ cardCode: 1002, forceExpanded: true }]);
