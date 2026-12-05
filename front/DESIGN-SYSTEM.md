@@ -341,6 +341,7 @@ recherche). Réutilisables **dans leur domaine** ; ne pas généraliser.
 | Card inspector | `<app-card-inspector>` | Panneau détail carte + zoom lightbox | `card`, `mode` (`dismissable\|click\|permanent`), `position` (`left\|right\|top`), `ownedCount` (model), `isFavorite`, `projectedPanel` (affiche le `<ng-content>` sans les métadonnées perso — panneau +/- du mode Booster) / outputs `dismissed`, `favoriteChange`, `imageChange` |
 | Deck box | `<deck-box>` | Tuile deck (silhouette + nom + légalité) | `deck?`, `add` (tuile "+Nouveau") |
 | Deck card zone | `<deck-card-zone>` | Zone de drop deck-builder (CDK drag-drop) | `label`, `slotNumber`, `cardDetails`, `deckZone` (`MAIN\|EXTRA\|SIDE`) / output `cardClicked` |
+| Turn time slider | `<app-turn-time-slider>` (`pages/pvp/turn-time-slider`) | Curseur du temps par tour (30 s – 1 h) + préréglages — duel rapide et room Booster | `value` (model, secondes) |
 
 `*` = `input.required`.
 

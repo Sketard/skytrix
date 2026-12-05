@@ -17,6 +17,8 @@ import { BottomSheetHandleComponent } from '../../../shared/bottom-sheet-handle'
 import { RoomApiService } from '../room-api.service';
 import { BoosterRoomSettings, CARDS_PER_BOOSTER } from '../room.types';
 import { BoosterSetDTO } from './booster.types';
+import { TurnTimeSliderComponent } from '../turn-time-slider/turn-time-slider.component';
+import { TURN_TIME_DEFAULT_SECS, clampTurnTime } from '../turn-time-slider/turn-time.utils';
 
 /** Mirror of back CreateRoomDTO bounds. */
 export const BOOSTER_COUNT_MIN = 1;
@@ -41,8 +43,8 @@ export function boosterRoomDialogConfig() {
 }
 
 /**
- * Settings of a booster room: the set to open, the boosters per player and
- * the minimum Main Deck. Closes with a {@link BoosterRoomSettings}, or
+ * Settings of a booster room: the set to open, the boosters per player, the
+ * minimum Main Deck and the turn time of the duel. Closes with a {@link BoosterRoomSettings}, or
  * nothing when cancelled.
  */
 @Component({
@@ -54,6 +56,7 @@ export function boosterRoomDialogConfig() {
   imports: [
     FormsModule, MatDialogContent, MatDialogActions, MatIcon, TranslatePipe,
     ButtonComponent, IconButtonComponent, InputComponent, PillComponent, BottomSheetHandleComponent,
+    TurnTimeSliderComponent,
   ],
 })
 export class BoosterRoomDialogComponent implements OnInit {
@@ -71,6 +74,7 @@ export class BoosterRoomDialogComponent implements OnInit {
   readonly selectedSet = signal<BoosterSetDTO | null>(null);
   readonly boosterCount = signal(DEFAULT_BOOSTER_COUNT);
   readonly minMainDeckSize = signal(DEFAULT_MIN_MAIN_DECK);
+  readonly turnTimeSecs = signal(TURN_TIME_DEFAULT_SECS);
 
   readonly filteredSets = computed(() => {
     const q = this.query().trim().toLowerCase();
@@ -141,6 +145,7 @@ export class BoosterRoomDialogComponent implements OnInit {
       boosterSetName: set.name,
       boosterCount: this.boosterCount(),
       minMainDeckSize: this.minMainDeckSize(),
+      turnTimeSecs: clampTurnTime(this.turnTimeSecs()),
     });
   }
 }

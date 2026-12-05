@@ -16,6 +16,7 @@ function makeState(overrides: Partial<BoosterStateDTO> = {}): BoosterStateDTO {
     minMainDeckSize: 3,
     maxMainDeckSize: 60,
     maxExtraDeckSize: 15,
+    maxCopiesPerCard: 3,
     ready: false,
     cards: [],
     ...overrides,

@@ -146,7 +146,7 @@
             <div class="tile-grid">
               @for (entry of pool(); track entry.cardId) {
                 <div class="tile"
-                     [class.tile--used]="entry.inDeck === entry.copyIds.length"
+                     [class.tile--used]="entry.inDeck >= capOf(entry)"
                      [class.tile--selected]="inspectedCardId() === entry.cardId">
                   <button type="button" class="tile__hit"
                           [attr.aria-label]="'booster.viewCard' | translate: { name: entry.detail.card.name }"
@@ -201,9 +201,9 @@
                                    (click)="remove(entry)">
                     <mat-icon>remove</mat-icon>
                   </app-icon-button>
-                  <span class="inspector-deck-panel__count">{{ entry.inDeck }} / {{ entry.copyIds.length }}</span>
+                  <span class="inspector-deck-panel__count">{{ entry.inDeck }} / {{ capOf(entry) }}</span>
                   <app-icon-button size="sm" variant="framed"
-                                   [disabled]="ready() || locked() || entry.inDeck === entry.copyIds.length"
+                                   [disabled]="ready() || locked() || entry.inDeck >= capOf(entry)"
                                    [ariaLabel]="'booster.addCard' | translate: { name: entry.detail.card.name }"
                                    (click)="add(entry)">
                     <mat-icon>add</mat-icon>
@@ -217,7 +217,7 @@
         @if (!ready()) {
           <div class="bdraft-actions">
             @if (problem(); as p) {
-              <p class="build-problem">{{ 'booster.problem.' + p | translate: { min: limits().minMain, max: limits().maxMain, maxExtra: limits().maxExtra } }}</p>
+              <p class="build-problem">{{ 'booster.problem.' + p | translate: { min: limits().minMain, max: limits().maxMain, maxExtra: limits().maxExtra, maxCopies: limits().maxCopies } }}</p>
             }
             <app-button variant="primary" size="lg" cta shimmer
                         [loading]="submitting()"

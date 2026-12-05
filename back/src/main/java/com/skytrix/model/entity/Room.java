@@ -57,6 +57,8 @@ public class Room {
     private String boosterSetName;
     private Integer boosterCount;
     private Integer minMainDeckSize;
+    /** Turn time of the duel in seconds; null = duel-server default. */
+    private Integer turnTimeSecs;
     /** The player has submitted a deck built from their pulls. */
     @Column(name = "player1_ready", nullable = false)
     private boolean player1Ready;

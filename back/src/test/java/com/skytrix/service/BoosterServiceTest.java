@@ -148,6 +148,21 @@ class BoosterServiceTest {
     }
 
     @Test
+    void submitDeck_acceptsThreeCopiesOfTheSameCard() {
+        givenFourCopiesOfOneCard();
+        boosterService.submitDeck(CODE, deck(List.of(100L, 101L, 102L), List.of()));
+        assertTrue(room.isPlayer1Ready());
+    }
+
+    @Test
+    void submitDeck_rejectsAFourthCopyOfTheSameCard() {
+        givenFourCopiesOfOneCard();
+        assertThrows(ResponseStatusException.class,
+                () -> boosterService.submitDeck(CODE, deck(List.of(100L, 101L, 102L, 103L), List.of())));
+        assertFalse(room.isPlayer1Ready());
+    }
+
+    @Test
     void submitDeck_rejectsOnceTheDuelHasStarted() {
         givenRoomAndPulls();
         room.setStatus(RoomStatus.ACTIVE);
@@ -194,6 +209,13 @@ class BoosterServiceTest {
         pull.setUserId(CREATOR);
         pull.setCard(card);
         return pull;
+    }
+
+    /** Pulls 100-103 are four copies of the same card. */
+    private void givenFourCopiesOfOneCard() {
+        givenRoomAndPulls();
+        var shared = byId(100).getCard();
+        for (long id = 101; id <= 103; id++) byId(id).setCard(shared);
     }
 
     private RoomBoosterCard byId(long id) {

@@ -26,7 +26,8 @@ import { RoomApiService } from '../room-api.service';
 import { RoomDTO } from '../room.types';
 import { BoosterDeckDTO, BoosterStateDTO, PulledCardDTO } from './booster.types';
 import {
-  DeckLimits, PoolEntry, addCopy, buildPool, deckFromPulls, deckProblem, fillDeck, removeCopy, zoneOf,
+  DeckLimits, MAX_COPIES_PER_CARD, PoolEntry, addCopy, buildPool, copyCap, deckFromPulls, deckProblem, fillDeck,
+  removeCopy, zoneOf,
 } from './booster-deck.utils';
 
 /** Stages of one booster opening. */
@@ -107,7 +108,12 @@ export class BoosterDraftComponent implements OnInit {
 
   readonly limits = computed<DeckLimits>(() => {
     const s = this.state();
-    return { minMain: s?.minMainDeckSize ?? 0, maxMain: s?.maxMainDeckSize ?? 60, maxExtra: s?.maxExtraDeckSize ?? 15 };
+    return {
+      minMain: s?.minMainDeckSize ?? 0,
+      maxMain: s?.maxMainDeckSize ?? 60,
+      maxExtra: s?.maxExtraDeckSize ?? 15,
+      maxCopies: s?.maxCopiesPerCard ?? MAX_COPIES_PER_CARD,
+    };
   });
 
   readonly pool = computed<PoolEntry[]>(() => {
@@ -118,7 +124,7 @@ export class BoosterDraftComponent implements OnInit {
   readonly extraPool = computed(() => this.pool().filter(e => e.zone === 'EXTRA'));
   readonly mainEntries = computed(() => this.mainPool().filter(e => e.inDeck > 0));
   readonly extraEntries = computed(() => this.extraPool().filter(e => e.inDeck > 0));
-  readonly problem = computed(() => deckProblem(this.deck(), this.limits()));
+  readonly problem = computed(() => deckProblem(this.deck(), this.limits(), this.pool()));
 
   private readonly sharedCache = new Map<number, SharedCardData>();
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
@@ -286,6 +292,11 @@ export class BoosterDraftComponent implements OnInit {
   // ---------------------------------------------------------------------------
   // Card display
   // ---------------------------------------------------------------------------
+
+  /** Copies of the card the deck may hold (pulled ones, capped by the copy limit). */
+  capOf(entry: PoolEntry): number {
+    return copyCap(entry, this.limits());
+  }
 
   sharedOf(entry: PoolEntry): SharedCardData {
     let shared = this.sharedCache.get(entry.cardId);

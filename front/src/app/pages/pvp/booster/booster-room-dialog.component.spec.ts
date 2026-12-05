@@ -58,6 +58,14 @@ describe('BoosterRoomDialogComponent', () => {
       boosterSetName: 'Metal Raiders',
       boosterCount: 10,
       minMainDeckSize: 30,
+      turnTimeSecs: 300,
     });
+  });
+
+  it('closes with the chosen turn time', () => {
+    component.selectSet(component.sets()[1]);
+    component.turnTimeSecs.set(600);
+    component.confirm();
+    expect(dialogRef.close).toHaveBeenCalledWith(jasmine.objectContaining({ turnTimeSecs: 600 }));
   });
 });

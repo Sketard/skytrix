@@ -26,4 +26,9 @@ public class CreateRoomDTO {
     @Min(1)
     @Max(60)
     private Integer minMainDeckSize;
+
+    /** Turn time of the duel; null = duel-server default. Same bounds as QuickDuelDTO. */
+    @Min(30)
+    @Max(3600)
+    private Integer turnTimeSecs;
 }

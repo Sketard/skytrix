@@ -2,7 +2,7 @@ import { CardType } from '../../../core/enums/card-type.enum';
 import { CardDetailDTO } from '../../../core/model/dto/card-detail-dto';
 import { CardDTO } from '../../../core/model/dto/card-dto';
 import { PulledCardDTO } from './booster.types';
-import { addCopy, buildPool, deckFromPulls, deckProblem, fillDeck, removeCopy } from './booster-deck.utils';
+import { addCopy, buildPool, copyCap, deckFromPulls, deckProblem, fillDeck, removeCopy } from './booster-deck.utils';
 
 let nextPullId = 1;
 
@@ -25,7 +25,7 @@ export function makePull(cardId: number, opts: { extra?: boolean; types?: CardTy
   };
 }
 
-const LIMITS = { minMain: 2, maxMain: 3, maxExtra: 1 };
+const LIMITS = { minMain: 2, maxMain: 3, maxExtra: 1, maxCopies: 3 };
 
 describe('booster-deck.utils', () => {
   it('buildPool groups the copies of a card and counts those in the deck', () => {
@@ -69,6 +69,22 @@ describe('booster-deck.utils', () => {
     expect(addCopy(deck, entry, LIMITS).extra.length).toBe(1);
   });
 
+  it('addCopy stops at the copy limit even with more copies pulled', () => {
+    const pulls = [makePull(7), makePull(7), makePull(7), makePull(7)];
+    const [entry] = buildPool(pulls, new Set());
+    const limits = { ...LIMITS, maxMain: 60 };
+    let deck = { main: [] as number[], extra: [] as number[] };
+    for (let i = 0; i < 4; i++) deck = addCopy(deck, entry, limits);
+    expect(deck.main).toEqual(pulls.slice(0, 3).map(p => p.id));
+  });
+
+  it('copyCap is the pulled copies, capped by the copy limit', () => {
+    const [two] = buildPool([makePull(1), makePull(1)], new Set());
+    const [four] = buildPool([makePull(2), makePull(2), makePull(2), makePull(2)], new Set());
+    expect(copyCap(two, LIMITS)).toBe(2);
+    expect(copyCap(four, LIMITS)).toBe(3);
+  });
+
   it('removeCopy removes the last added copy only', () => {
     const p1 = makePull(1);
     const p2 = makePull(1);
@@ -85,6 +101,13 @@ describe('booster-deck.utils', () => {
     expect(deck.extra.length).toBe(1);
   });
 
+  it('fillDeck takes at most the copy limit of each card', () => {
+    const pulls = [makePull(1), makePull(1), makePull(1), makePull(1), makePull(2)];
+    const deck = fillDeck(buildPool(pulls, new Set()), { ...LIMITS, maxMain: 60 });
+    expect(deck.main.length).toBe(4);
+    expect(deck.main).not.toContain(pulls[3].id);
+  });
+
   it('deckFromPulls restores the submitted deck in deck order', () => {
     const a = { ...makePull(1), deckZone: 'MAIN' as const, deckIndex: 1 };
     const b = { ...makePull(2), deckZone: 'MAIN' as const, deckIndex: 0 };
@@ -98,5 +121,12 @@ describe('booster-deck.utils', () => {
     expect(deckProblem({ main: [1, 2, 3, 4], extra: [] }, LIMITS)).toBe('mainTooLarge');
     expect(deckProblem({ main: [1, 2], extra: [5, 6] }, LIMITS)).toBe('extraTooLarge');
     expect(deckProblem({ main: [1, 2], extra: [5] }, LIMITS)).toBeNull();
+  });
+
+  it('deckProblem reports a card over the copy limit', () => {
+    const pulls = [makePull(1), makePull(1), makePull(1), makePull(1)];
+    const deck = { main: pulls.map(p => p.id), extra: [] };
+    const pool = buildPool(pulls, new Set(deck.main));
+    expect(deckProblem(deck, { ...LIMITS, maxMain: 60 }, pool)).toBe('tooManyCopies');
   });
 });

@@ -16,9 +16,14 @@ export interface DeckLimits {
   readonly minMain: number;
   readonly maxMain: number;
   readonly maxExtra: number;
+  /** Copies of one card allowed in the deck (Main + Extra). */
+  readonly maxCopies: number;
 }
 
-export type DeckProblem = 'mainTooSmall' | 'mainTooLarge' | 'extraTooLarge';
+/** Mirror of back BoosterService.MAX_COPIES_PER_CARD. */
+export const MAX_COPIES_PER_CARD = 3;
+
+export type DeckProblem = 'mainTooSmall' | 'mainTooLarge' | 'extraTooLarge' | 'tooManyCopies';
 
 export function zoneOf(pull: PulledCardDTO): BoosterDeckZone {
   return pull.card.card.extraCard ? 'EXTRA' : 'MAIN';
@@ -73,9 +78,16 @@ export function deckFromPulls(pulls: readonly PulledCardDTO[]): BoosterDeckDTO {
   return { main: ordered('MAIN'), extra: ordered('EXTRA') };
 }
 
-/** Adds one free copy of `entry` to its zone; unchanged when none is free or the zone is full. */
+/** Copies of `entry` the deck may hold: the pulled ones, up to the copy limit. */
+export function copyCap(entry: PoolEntry, limits: DeckLimits): number {
+  return Math.min(entry.copyIds.length, limits.maxCopies);
+}
+
+/** Adds one free copy of `entry` to its zone; unchanged when none is free, the
+ *  copy limit is reached or the zone is full. */
 export function addCopy(deck: BoosterDeckDTO, entry: PoolEntry, limits: DeckLimits): BoosterDeckDTO {
   const used = new Set([...deck.main, ...deck.extra]);
+  if (entry.copyIds.filter(id => used.has(id)).length >= limits.maxCopies) return deck;
   const free = entry.copyIds.find(id => !used.has(id));
   if (free === undefined) return deck;
   if (entry.zone === 'MAIN') {
@@ -94,23 +106,28 @@ export function removeCopy(deck: BoosterDeckDTO, entry: PoolEntry): BoosterDeckD
   return entry.zone === 'MAIN' ? { ...deck, main: next } : { ...deck, extra: next };
 }
 
-/** Every pulled copy, up to the zone maxima, in pool order. */
+/** Every pulled copy, up to the copy limit and the zone maxima, in pool order. */
 export function fillDeck(pool: readonly PoolEntry[], limits: DeckLimits): BoosterDeckDTO {
   const main: number[] = [];
   const extra: number[] = [];
   for (const entry of pool) {
     const target = entry.zone === 'MAIN' ? main : extra;
     const max = entry.zone === 'MAIN' ? limits.maxMain : limits.maxExtra;
-    for (const id of entry.copyIds) {
+    for (const id of entry.copyIds.slice(0, limits.maxCopies)) {
       if (target.length < max) target.push(id);
     }
   }
   return { main, extra };
 }
 
-export function deckProblem(deck: BoosterDeckDTO, limits: DeckLimits): DeckProblem | null {
+/** `pool` (built from `deck`) is needed for the copy limit — a deck submitted
+ *  before the limit existed can break it. */
+export function deckProblem(
+  deck: BoosterDeckDTO, limits: DeckLimits, pool: readonly PoolEntry[] = [],
+): DeckProblem | null {
   if (deck.main.length < limits.minMain) return 'mainTooSmall';
   if (deck.main.length > limits.maxMain) return 'mainTooLarge';
   if (deck.extra.length > limits.maxExtra) return 'extraTooLarge';
+  if (pool.some(e => e.inDeck > limits.maxCopies)) return 'tooManyCopies';
   return null;
 }

@@ -1231,7 +1231,8 @@
     "problem": {
       "mainTooSmall": "The Main Deck needs at least {{min}} cards.",
       "mainTooLarge": "The Main Deck cannot exceed {{max}} cards.",
-      "extraTooLarge": "The Extra Deck cannot exceed {{maxExtra}} cards."
+      "extraTooLarge": "The Extra Deck cannot exceed {{maxExtra}} cards.",
+      "tooManyCopies": "A card cannot be played in more than {{maxCopies}} copies."
     },
     "waiting": {
       "title": "Booster mode",
@@ -1257,7 +1258,7 @@
       "minMainDeckHint": "At most {{max}} with these boosters",
       "decrease": "Decrease",
       "increase": "Increase",
-      "rules": "No ban-list and no copy limit: every card you pull can be played. Cards are drawn at random among the set's cards.",
+      "rules": "No ban-list, but at most 3 copies of the same card in the deck. Cards are drawn at random among the set's cards.",
       "confirm": "Create room"
     }
   }

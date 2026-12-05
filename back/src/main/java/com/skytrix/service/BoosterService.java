@@ -41,7 +41,8 @@ import lombok.extern.slf4j.Slf4j;
  * Booster mode: each player opens {@code boosterCount} boosters of the room's
  * set, builds a deck from what they pulled, then marks themselves ready. The
  * creator starts the duel once both are ready ({@link RoomService#startDuel}).
- * No ban-list and no copy limit apply: a player may run every copy they pulled.
+ * No ban-list applies, but a deck holds at most {@value #MAX_COPIES_PER_CARD}
+ * copies of the same card.
  */
 @Service
 @RequiredArgsConstructor
@@ -49,6 +50,8 @@ import lombok.extern.slf4j.Slf4j;
 public class BoosterService {
 
     public static final int CARDS_PER_BOOSTER = 5;
+    /** Copies of one card allowed in a booster deck (Main + Extra), as in a standard deck. */
+    public static final int MAX_COPIES_PER_CARD = 3;
 
     private static final Random RANDOM = new SecureRandom();
 
@@ -235,6 +238,15 @@ public class BoosterService {
                         nameOf(pullsById.get(id).getCard()) + " belongs to the Main Deck");
             }
         }
+        var copies = new HashMap<Long, Integer>();
+        for (var id : concat(dto.getMain(), dto.getExtra())) {
+            var card = pullsById.get(id).getCard();
+            var key = card.getId() != null ? card.getId() : card.getPasscode();
+            if (copies.merge(key, 1, Integer::sum) > MAX_COPIES_PER_CARD) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                        nameOf(card) + ": at most " + MAX_COPIES_PER_CARD + " copies per deck");
+            }
+        }
         int min = room.getMinMainDeckSize();
         int max = DeckKeyword.MAIN.getMaxSize();
         if (dto.getMain().size() < min || dto.getMain().size() > max) {
@@ -314,6 +326,7 @@ public class BoosterService {
         state.setMinMainDeckSize(room.getMinMainDeckSize());
         state.setMaxMainDeckSize(DeckKeyword.MAIN.getMaxSize());
         state.setMaxExtraDeckSize(DeckKeyword.EXTRA.getMaxSize());
+        state.setMaxCopiesPerCard(MAX_COPIES_PER_CARD);
         state.setReady(userId.equals(room.getPlayer1().getId()) ? room.isPlayer1Ready() : room.isPlayer2Ready());
         state.setCards(pulls.stream().map(this::toPulledCard).toList());
         return state;

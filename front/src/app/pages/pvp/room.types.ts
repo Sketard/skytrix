@@ -38,6 +38,8 @@ export interface BoosterRoomSettings {
   boosterSetName: string;
   boosterCount: number;
   minMainDeckSize: number;
+  /** Turn time of the duel, in seconds (30 – 3600). */
+  turnTimeSecs: number;
 }
 
 /** Mirror of back BoosterService.CARDS_PER_BOOSTER. */

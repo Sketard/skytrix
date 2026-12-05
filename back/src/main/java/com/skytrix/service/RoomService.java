@@ -127,6 +127,7 @@ public class RoomService {
         room.setBoosterSetName(setName);
         room.setBoosterCount(dto.getBoosterCount());
         room.setMinMainDeckSize(dto.getMinMainDeckSize());
+        room.setTurnTimeSecs(dto.getTurnTimeSecs());
     }
 
     /**
@@ -201,7 +202,8 @@ public class RoomService {
      * fetched fresh in each transaction, so only plain values cross the gap.
      */
     private record DuelStartContext(Long player1Id, String player1Pseudo, String deck1Name, DuelDeckDTO deck1,
-                                    Long player2Id, String player2Pseudo, String deck2Name, DuelDeckDTO deck2) {}
+                                    Long player2Id, String player2Pseudo, String deck2Name, DuelDeckDTO deck2,
+                                    Integer turnTimeSecs) {}
 
     /**
      * Creator-only: bridge a READY room to ACTIVE by spinning up an OCGCore
@@ -227,7 +229,7 @@ public class RoomService {
             response = duelServerClient.createDuel(
                     ctx.player1Id().toString(), ctx.player1Pseudo(), ctx.deck1Name(), ctx.deck1(),
                     ctx.player2Id().toString(), ctx.player2Pseudo(), ctx.deck2Name(), ctx.deck2(),
-                    false, false, null);
+                    false, false, ctx.turnTimeSecs());
             validateDuelResponse(response);
         } catch (RestClientException | ResponseStatusException e) {
             self.rollbackDuelStart(roomCode);
@@ -292,7 +294,8 @@ public class RoomService {
 
         return new DuelStartContext(
                 room.getPlayer1().getId(), room.getPlayer1().getPseudo(), deck1Name, deck1,
-                room.getPlayer2().getId(), room.getPlayer2().getPseudo(), deck2Name, deck2);
+                room.getPlayer2().getId(), room.getPlayer2().getPseudo(), deck2Name, deck2,
+                room.getTurnTimeSecs());
     }
 
     /**

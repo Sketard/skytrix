@@ -1,0 +1,32 @@
+<div class="tt-header">
+  <div class="tt-header-text">
+    <span class="tt-label">{{ 'deckPicker.turnTime' | translate }}</span>
+    <span class="tt-desc">{{ 'deckPicker.turnTimeRange' | translate }}</span>
+  </div>
+  <div class="tt-value">
+    <span class="tt-value-num">{{ label().num }}</span>
+    <span class="tt-value-unit">{{ 'deckPicker.turnTimeUnit.' + label().unit | translate }}</span>
+  </div>
+</div>
+<input
+  type="range"
+  class="tt-slider"
+  [min]="min"
+  [max]="max"
+  [step]="step"
+  [value]="value()"
+  (input)="onInput($event)"
+  [attr.aria-label]="'deckPicker.turnTime' | translate"
+  [attr.aria-valuetext]="label().num + ' ' + ('deckPicker.turnTimeUnit.' + label().unit | translate)"
+  [style.--slider-percent.%]="percent()" />
+<div class="tt-ticks" role="group" [attr.aria-label]="'deckPicker.turnTimePresets' | translate">
+  @for (preset of presets; track preset.secs) {
+    <button
+      type="button"
+      class="tt-tick"
+      [class.active]="value() === preset.secs"
+      (click)="setPreset(preset.secs)">
+      {{ preset.label }}
+    </button>
+  }
+</div>

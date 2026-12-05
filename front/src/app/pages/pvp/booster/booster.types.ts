@@ -28,6 +28,8 @@ export interface BoosterStateDTO {
   minMainDeckSize: number;
   maxMainDeckSize: number;
   maxExtraDeckSize: number;
+  /** Copies of one card allowed in the deck. */
+  maxCopiesPerCard: number;
   ready: boolean;
   cards: PulledCardDTO[];
 }

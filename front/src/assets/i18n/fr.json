@@ -1231,7 +1231,8 @@
     "problem": {
       "mainTooSmall": "Le Main Deck doit contenir au moins {{min}} cartes.",
       "mainTooLarge": "Le Main Deck ne peut pas dépasser {{max}} cartes.",
-      "extraTooLarge": "L'Extra Deck ne peut pas dépasser {{maxExtra}} cartes."
+      "extraTooLarge": "L'Extra Deck ne peut pas dépasser {{maxExtra}} cartes.",
+      "tooManyCopies": "Une carte ne peut pas être jouée en plus de {{maxCopies}} exemplaires."
     },
     "waiting": {
       "title": "Mode Booster",
@@ -1257,7 +1258,7 @@
       "minMainDeckHint": "Au plus {{max}} avec ces boosters",
       "decrease": "Diminuer",
       "increase": "Augmenter",
-      "rules": "Pas de ban-list ni de limite d'exemplaires : chaque carte obtenue peut être jouée. Les cartes sont tirées au hasard parmi celles du set.",
+      "rules": "Pas de ban-list, mais 3 exemplaires au plus d'une même carte dans le deck. Les cartes sont tirées au hasard parmi celles du set.",
       "confirm": "Créer la room"
     }
   }
