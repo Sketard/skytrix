@@ -48,6 +48,7 @@ import { DuelGameLogService } from '../duel-page/duel-game-log.service';
 import { ScopeResetDispatcher } from '../projections';
 import { DuelWebSocketService } from '../duel-page/duel-web-socket.service';
 import { AnimationOrchestratorService } from '../duel-page/animation-orchestrator.service';
+import { PvpZoneBrowserOverlayComponent } from '../duel-page/pvp-zone-browser-overlay/pvp-zone-browser-overlay.component';
 import { PhaseAnnouncementService } from '../duel-page/phase-announcement.service';
 import { DuelToastService } from '../duel-page/duel-toast.service';
 import { DuelContext } from '../duel-page/duel-context';
@@ -725,9 +726,31 @@ describe('ReplayPageComponent — zone browser', () => {
     adapter.setRendered(makeDuelState(1, 0, [{ zoneId: 'GY', cards: [] } as BoardZone]));
     component.onZonePillRequest({ zoneId: 'GY' as ZoneId, playerIndex: 0 });
     const id1 = component.zoneBrowserState()?.openId;
-    component.onZonePillRequest({ zoneId: 'GY' as ZoneId, playerIndex: 0 });
+    component.onZonePillRequest({ zoneId: 'BANISHED' as ZoneId, playerIndex: 0 });
     const id2 = component.zoneBrowserState()?.openId;
     expect(id2).toBeGreaterThan(id1!);
+  });
+
+  it('clicking another pile switches the open browser to that pile', () => {
+    adapter.setRendered(makeDuelState(1, 0, [
+      { zoneId: 'BANISHED', cards: [makeZoneCard(1)] } as BoardZone,
+      { zoneId: 'GY', cards: [makeZoneCard(2), makeZoneCard(3)] } as BoardZone,
+    ]));
+    component.onZonePillRequest({ zoneId: 'BANISHED' as ZoneId, playerIndex: 0 });
+    component.onZonePillRequest({ zoneId: 'GY' as ZoneId, playerIndex: 0 });
+    expect(component.zoneBrowserState()?.zoneId).toBe('GY');
+    expect(component.zoneBrowserState()?.cards.length).toBe(2);
+  });
+
+  it('clicking the open pile again asks the browser to close (animated), without reopening it', () => {
+    adapter.setRendered(makeDuelState(1, 0, [{ zoneId: 'BANISHED', cards: [makeZoneCard(1)] } as BoardZone]));
+    const overlay = jasmine.createSpyObj<PvpZoneBrowserOverlayComponent>('PvpZoneBrowserOverlayComponent', ['close']);
+    (component as unknown as { zoneBrowserOverlay: () => PvpZoneBrowserOverlayComponent }).zoneBrowserOverlay = () => overlay;
+    component.onZonePillRequest({ zoneId: 'BANISHED' as ZoneId, playerIndex: 0 });
+    const openId = component.zoneBrowserState()!.openId;
+    component.onZonePillRequest({ zoneId: 'BANISHED' as ZoneId, playerIndex: 0 });
+    expect(overlay.close).toHaveBeenCalledTimes(1);
+    expect(component.zoneBrowserState()?.openId).toBe(openId);
   });
 
   it('closeZoneBrowser with stale openId is ignored — concurrency guard', () => {
@@ -736,7 +759,7 @@ describe('ReplayPageComponent — zone browser', () => {
     adapter.setRendered(makeDuelState(1, 0, [{ zoneId: 'GY', cards: [] } as BoardZone]));
     component.onZonePillRequest({ zoneId: 'GY' as ZoneId, playerIndex: 0 });
     const staleId = component.zoneBrowserState()!.openId;
-    component.onZonePillRequest({ zoneId: 'GY' as ZoneId, playerIndex: 0 });
+    component.onZonePillRequest({ zoneId: 'BANISHED' as ZoneId, playerIndex: 0 });
     component.closeZoneBrowser(staleId);
     expect(component.zoneBrowserState()).not.toBeNull();
   });

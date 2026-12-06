@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, isDevMode, OnDestroy, OnInit, signal, untracked, viewChild,
 } from '@angular/core';
+import { zoneBrowserRequestOutcome, zoneBrowserSourceKey } from '../duel-page/zone-browser-source';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -587,7 +588,9 @@ export class ReplayPageComponent implements OnInit, OnDestroy {
     cards: CardOnField[];
     playerIndex: number;
     openId: number;
+    sourceKey: string;
   } | null>(null);
+  private readonly zoneBrowserOverlay = viewChild(PvpZoneBrowserOverlayComponent);
 
   readonly inspectedCard = this.cardInspection.inspectedCard;
   readonly inspectorForceExpanded = this.cardInspection.inspectorForceExpanded;
@@ -1251,6 +1254,11 @@ export class ReplayPageComponent implements OnInit, OnDestroy {
   onZonePillRequest(event: { zoneId: ZoneId; playerIndex: number }): void {
     const player = this.activeDuelState().players[event.playerIndex];
     if (!player) return;
+    const sourceKey = zoneBrowserSourceKey(event.zoneId, event.playerIndex);
+    if (zoneBrowserRequestOutcome(this.zoneBrowserState(), sourceKey) === 'close') {
+      this.zoneBrowserOverlay()?.close();
+      return;
+    }
     // Mutual exclusion with the game-log panel — both share the right-sidebar
     // flex column; opening one closes the other so they never stack.
     if (this.gameLog.panelOpen()) this.gameLog.beginPanelClose();
@@ -1259,19 +1267,26 @@ export class ReplayPageComponent implements OnInit, OnDestroy {
       cards: getZonePillCards(player.zones, event.zoneId),
       playerIndex: event.playerIndex,
       openId: ++this.zoneBrowserOpenId,
+      sourceKey,
     });
   }
 
   // Opens an XYZ monster's overlay materials in the zone-browser as a
   // browsable pile (pseudo-zone 'XYZ'). Reuses the zone-browser plumbing.
-  onXyzOverlayRequest(event: { materials: number[]; playerIndex: number; sourceEvent: MouseEvent }): void {
+  onXyzOverlayRequest(event: { materials: number[]; playerIndex: number; anchorZoneId: ZoneId; sourceEvent: MouseEvent }): void {
     if (event.materials.length === 0) return;
+    const sourceKey = zoneBrowserSourceKey('XYZ', event.playerIndex, event.anchorZoneId);
+    if (zoneBrowserRequestOutcome(this.zoneBrowserState(), sourceKey) === 'close') {
+      this.zoneBrowserOverlay()?.close();
+      return;
+    }
     if (this.gameLog.panelOpen()) this.gameLog.beginPanelClose();
     this.zoneBrowserState.set({
       zoneId: 'XYZ',
       cards: overlayMaterialsToCards(event.materials),
       playerIndex: event.playerIndex,
       openId: ++this.zoneBrowserOpenId,
+      sourceKey,
     });
   }
 

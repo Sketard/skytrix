@@ -120,6 +120,7 @@
           </div>
         } @else if (zone.renderMode === 'pile-facedown') {
           <div class="zone-pile zone-pile--stack"
+               data-zone-browser-trigger
                (click)="onZonePillClick($event, zone.zoneId, 1)">
             @if (zone.cardCount > 0) {
               <img src="assets/images/card_back.jpg" alt="Extra Deck" class="card-art">
@@ -129,6 +130,7 @@
           <div class="zone-pile"
                [class.zone-pile--depth-1]="zone.cardCount >= 3 && zone.cardCount < 10"
                [class.zone-pile--depth-2]="zone.cardCount >= 10"
+               data-zone-browser-trigger
                (click)="onZonePillClick($event, zone.zoneId, 1)">
             @if (zone.card) {
               @if (isFaceUp(zone.card.position)) {
@@ -183,9 +185,10 @@
                 <button type="button" class="xyz-indicator"
                         aria-label="View XYZ materials"
                         (pointerdown)="onXyzIndicatorPointerDown($event)"
-                        (click)="onXyzIndicatorOpen($event, zone.card, 1)"
-                        (contextmenu)="onXyzIndicatorOpen($event, zone.card, 1)"
-                        (appLongPress)="onXyzIndicatorOpen($event, zone.card, 1)">
+                        data-zone-browser-trigger
+                        (click)="onXyzIndicatorOpen($event, zone.card, 1, zone.zoneId)"
+                        (contextmenu)="onXyzIndicatorOpen($event, zone.card, 1, zone.zoneId)"
+                        (appLongPress)="onXyzIndicatorOpen($event, zone.card, 1, zone.zoneId)">
                   <span>{{ zone.card.overlayMaterials.length }}</span>
                 </button>
               }
@@ -221,6 +224,7 @@
          data-zone="BANISHED-1"
          [class.zone--highlighted]="isHighlighted('BANISHED-1')"
          [class.zone--chosen]="isChosenZone('BANISHED-1')"
+         data-zone-browser-trigger
          (click)="onZonePillClick($event, 'BANISHED', 1)">
       <div class="zone-pile"
            [class.zone-pile--depth-1]="opponentBanishedCount() >= 3 && opponentBanishedCount() < 10"
@@ -286,9 +290,10 @@
                 <button type="button" class="xyz-indicator"
                         aria-label="View XYZ materials"
                         (pointerdown)="onXyzIndicatorPointerDown($event)"
-                        (click)="onXyzIndicatorOpen($event, card, emz.isOpponent ? 1 : 0)"
-                        (contextmenu)="onXyzIndicatorOpen($event, card, emz.isOpponent ? 1 : 0)"
-                        (appLongPress)="onXyzIndicatorOpen($event, card, emz.isOpponent ? 1 : 0)">
+                        data-zone-browser-trigger
+                        (click)="onXyzIndicatorOpen($event, card, emz.isOpponent ? 1 : 0, emz.zoneId)"
+                        (contextmenu)="onXyzIndicatorOpen($event, card, emz.isOpponent ? 1 : 0, emz.zoneId)"
+                        (appLongPress)="onXyzIndicatorOpen($event, card, emz.isOpponent ? 1 : 0, emz.zoneId)">
                   <span>{{ card.overlayMaterials.length }}</span>
                 </button>
               }
@@ -333,6 +338,7 @@
          data-zone="BANISHED-0"
          [class.zone--highlighted]="isHighlighted('BANISHED-0')"
          [class.zone--chosen]="isChosenZone('BANISHED-0')"
+         data-zone-browser-trigger
          (click)="onZonePillClick($event, 'BANISHED', 0)">
       <div class="zone-pile"
            [class.zone-pile--depth-1]="playerBanishedCount() >= 3 && playerBanishedCount() < 10"
@@ -390,6 +396,7 @@
           <div class="zone-pile zone-pile--stack"
                [class.zone-pile--actionable]="activateZoneIds().has(zone.zoneId)"
                [class.zone-pile--actionable-blue]="!activateZoneIds().has(zone.zoneId) && nonActivateZoneIds().has(zone.zoneId)"
+               data-zone-browser-trigger
                (click)="onZonePillClick($event, zone.zoneId, 0)">
             @if (zone.cardCount > 0) {
               <img src="assets/images/card_back.jpg" alt="Extra Deck" class="card-art">
@@ -401,6 +408,7 @@
                [class.zone-pile--depth-2]="zone.cardCount >= 10"
                [class.zone-pile--actionable]="activateZoneIds().has(zone.zoneId)"
                [class.zone-pile--actionable-blue]="!activateZoneIds().has(zone.zoneId) && nonActivateZoneIds().has(zone.zoneId)"
+               data-zone-browser-trigger
                (click)="onZonePillClick($event, zone.zoneId, 0)">
             @if (zone.card) {
               @if (isFaceUp(zone.card.position)) {
@@ -458,9 +466,10 @@
                 <button type="button" class="xyz-indicator"
                         aria-label="View XYZ materials"
                         (pointerdown)="onXyzIndicatorPointerDown($event)"
-                        (click)="onXyzIndicatorOpen($event, zone.card, 0)"
-                        (contextmenu)="onXyzIndicatorOpen($event, zone.card, 0)"
-                        (appLongPress)="onXyzIndicatorOpen($event, zone.card, 0)">
+                        data-zone-browser-trigger
+                        (click)="onXyzIndicatorOpen($event, zone.card, 0, zone.zoneId)"
+                        (contextmenu)="onXyzIndicatorOpen($event, zone.card, 0, zone.zoneId)"
+                        (appLongPress)="onXyzIndicatorOpen($event, zone.card, 0, zone.zoneId)">
                   <span>{{ zone.card.overlayMaterials.length }}</span>
                 </button>
               }

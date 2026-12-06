@@ -4,6 +4,7 @@ import { DuelCardArtService } from '../duel-card-art.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { setupClickOutsideListener } from '../click-outside.utils';
 import { LongPressDirective } from '../long-press.directive';
+import { isZoneBrowserTrigger } from '../zone-browser-source';
 
 const ZONE_SHORT_LABELS: Partial<Record<ZoneId, string>> = {
   GY: 'GY',
@@ -63,7 +64,7 @@ export class PvpZoneBrowserOverlayComponent {
     this.destroyRef.onDestroy(() => {
       if (this.closeTimeout) clearTimeout(this.closeTimeout);
     });
-    this.removeOutsideListener = setupClickOutsideListener(this.el, this.destroyRef, () => this.close());
+    this.removeOutsideListener = this.listenForOutsideClicks();
 
     // When the parent switches zone (new openId) on the same component instance,
     // cancel any pending close and reset state so the overlay stays visible.
@@ -85,8 +86,14 @@ export class PvpZoneBrowserOverlayComponent {
       this.expanded.set(false);
       // Re-register click-outside since the old one was torn down by close()
       this.removeOutsideListener();
-      this.removeOutsideListener = setupClickOutsideListener(this.el, this.destroyRef, () => this.close());
+      this.removeOutsideListener = this.listenForOutsideClicks();
     });
+  }
+
+  // Clicks on a board pile / XYZ badge are left to the page: it switches to the
+  // clicked source, or closes the browser when that source is already shown.
+  private listenForOutsideClicks(): () => void {
+    return setupClickOutsideListener(this.el, this.destroyRef, () => this.close(), isZoneBrowserTrigger);
   }
 
   get zoneLabel(): string {

@@ -48,6 +48,7 @@ import { BufferReplayBuilder } from './buffer-replay-builder';
 import { RoomStateMachineService } from './room-state-machine.service';
 import { CardInspectionService } from './card-inspection.service';
 import { isInsideCardInspector } from './click-outside.utils';
+import { isZoneBrowserTrigger, zoneBrowserRequestOutcome, zoneBrowserSourceKey } from './zone-browser-source';
 import { DuelConnectionEffectsService } from './duel-connection-effects.service';
 import { SoloModeEffectsService } from './solo-mode-effects.service';
 import { DuelPromptEffectsService } from './duel-prompt-effects.service';
@@ -531,7 +532,9 @@ export class DuelPageComponent implements OnInit, OnDestroy {
     mode: 'browse' | 'action';
     reversed: boolean;
     openId: number;
+    sourceKey: string;
   } | null>(null);
+  @ViewChild(PvpZoneBrowserOverlayComponent) private zoneBrowserOverlay?: PvpZoneBrowserOverlayComponent;
 
   // Actionable card codes for the currently open zone browser
   readonly zoneBrowserActionableCodes = computed((): Set<number> => {
@@ -557,15 +560,6 @@ export class DuelPageComponent implements OnInit, OnDestroy {
   // Story 3.1 — Surrender dialog template ref
   @ViewChild('surrenderDialog') surrenderDialogTpl!: TemplateRef<void>;
   @ViewChild('playerHandRow') private playerHandRow?: PvpHandRowComponent;
-
-  /**
-   * The `click` event that opened the zone browser. `onDocumentClick` (which
-   * fires later, as the same event bubbles to `document`) skips this exact
-   * event so the opening click doesn't immediately close the browser.
-   * Reference identity — not a time window — so it survives Zone.js draining
-   * microtasks between the pill's listener and the document listener.
-   */
-  private _zoneBrowserOpeningClick: MouseEvent | null = null;
 
   // Story 3.1 — duelResult as observable (created in injection context for toObservable)
   private readonly duelResult$ = toObservable(this.wsService.duelResult);
@@ -936,9 +930,9 @@ export class DuelPageComponent implements OnInit, OnDestroy {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    // The click that opened the browser is still bubbling to `document` here —
-    // skip it. Identified by reference: the very event passed to onZonePillRequest.
-    if (event === this._zoneBrowserOpeningClick || !this.zoneBrowserState()) return;
+    // A click on a pile / XYZ badge is owned by onZonePillRequest /
+    // onXyzOverlayRequest (open, switch or toggle-close), not by click-outside.
+    if (!this.zoneBrowserState() || isZoneBrowserTrigger(event.target)) return;
     if (isInsideCardInspector(event.target)) return;
     const zoneEl = document.querySelector('app-pvp-zone-browser-overlay');
     if (!zoneEl || !zoneEl.contains(event.target as Node)) {
@@ -1012,11 +1006,14 @@ export class DuelPageComponent implements OnInit, OnDestroy {
   onZonePillRequest(event: { zoneId: ZoneId; playerIndex: number; sourceEvent: MouseEvent }): void {
     const player = this.logicalState().players[event.playerIndex];
     if (!player) return;
+    const sourceKey = zoneBrowserSourceKey(event.zoneId, event.playerIndex);
+    if (zoneBrowserRequestOutcome(this.zoneBrowserState(), sourceKey) === 'close') {
+      this.zoneBrowserOverlay?.close();
+      return;
+    }
     // Mutual exclusion with the game-log panel — both share the right-sidebar
     // flex column; opening one closes the other so they never stack.
     if (this.gameLog.panelOpen()) this.gameLog.beginPanelClose();
-    // Tag the originating click so onDocumentClick skips it as it keeps bubbling.
-    this._zoneBrowserOpeningClick = event.sourceEvent;
     const isPile = event.zoneId === 'GY' || event.zoneId === 'BANISHED' || event.zoneId === 'EXTRA';
     this.zoneBrowserState.set({
       zoneId: event.zoneId,
@@ -1025,15 +1022,20 @@ export class DuelPageComponent implements OnInit, OnDestroy {
       mode: 'browse',
       reversed: isPile,
       openId: ++this.zoneBrowserOpenId,
+      sourceKey,
     });
   }
 
   // Opens an XYZ monster's overlay materials in the zone-browser as a
   // browsable pile (pseudo-zone 'XYZ'). Reuses the zone-browser plumbing.
-  onXyzOverlayRequest(event: { materials: number[]; playerIndex: number; sourceEvent: MouseEvent }): void {
+  onXyzOverlayRequest(event: { materials: number[]; playerIndex: number; anchorZoneId: ZoneId; sourceEvent: MouseEvent }): void {
     if (event.materials.length === 0) return;
+    const sourceKey = zoneBrowserSourceKey('XYZ', event.playerIndex, event.anchorZoneId);
+    if (zoneBrowserRequestOutcome(this.zoneBrowserState(), sourceKey) === 'close') {
+      this.zoneBrowserOverlay?.close();
+      return;
+    }
     if (this.gameLog.panelOpen()) this.gameLog.beginPanelClose();
-    this._zoneBrowserOpeningClick = event.sourceEvent;
     this.zoneBrowserState.set({
       zoneId: 'XYZ',
       cards: overlayMaterialsToCards(event.materials),
@@ -1041,6 +1043,7 @@ export class DuelPageComponent implements OnInit, OnDestroy {
       mode: 'browse',
       reversed: false,
       openId: ++this.zoneBrowserOpenId,
+      sourceKey,
     });
   }
 
@@ -1111,11 +1114,6 @@ export class DuelPageComponent implements OnInit, OnDestroy {
     // a newly opened zone browser.
     if (openId != null && this.zoneBrowserState()?.openId !== openId) return;
     this.zoneBrowserState.set(null);
-    // Drop the retained opening-click reference — it pins the click's target
-    // DOM subtree for the component lifetime otherwise. Safe once the browser
-    // is closed: the guard in onDocumentClick early-returns when there is no
-    // zoneBrowserState anyway.
-    this._zoneBrowserOpeningClick = null;
   }
 
   // Direction B (Master Duel-style, 2026-06-05) — primary tap from the

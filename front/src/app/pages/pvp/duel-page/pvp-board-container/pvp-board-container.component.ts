@@ -275,7 +275,7 @@ export class PvpBoardContainerComponent implements AfterViewInit {
   readonly cardInspectRequest = output<{ cardCode: number; liveCard?: CardOnField; forceExpanded?: boolean; companion?: boolean }>();
   // Click on an XYZ monster's overlay-count badge — opens the overlay
   // materials as a browsable pile. `playerIndex` is the relative owner.
-  readonly xyzOverlayRequest = output<{ materials: number[]; playerIndex: number; sourceEvent: MouseEvent }>();
+  readonly xyzOverlayRequest = output<{ materials: number[]; playerIndex: number; anchorZoneId: ZoneId; sourceEvent: MouseEvent }>();
   readonly targetedZoneKeys = input<ReadonlySet<string>>(new Set());
   readonly preTargetZoneKeys = input<ReadonlySet<string>>(new Set());
   readonly revealedZoneKeys = input<ReadonlySet<string>>(new Set());
@@ -546,13 +546,14 @@ export class PvpBoardContainerComponent implements AfterViewInit {
   // card's own gesture handlers (action menu / inspect on tap, inspect on
   // right-click / long-press). Wired to the badge's click + contextmenu +
   // appLongPress so all three open the pile instead of bubbling to the card.
-  onXyzIndicatorOpen(event: MouseEvent, card: CardOnField, playerIndex: number): void {
+  onXyzIndicatorOpen(event: MouseEvent, card: CardOnField, playerIndex: number, anchorZoneId: ZoneId): void {
     event.preventDefault();
     event.stopPropagation();
     if (card.overlayMaterials.length === 0) return;
     this.xyzOverlayRequest.emit({
       materials: card.overlayMaterials,
       playerIndex,
+      anchorZoneId,
       sourceEvent: event,
     });
   }

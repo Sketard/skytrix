@@ -1,8 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { PvpZoneBrowserOverlayComponent } from './pvp-zone-browser-overlay.component';
 import { DuelCardArtService } from '../duel-card-art.service';
 import { CardOnField, POSITION } from '../../duel-ws.types';
+import { ZONE_BROWSER_TRIGGER_ATTR } from '../zone-browser-source';
 
 function makeCard(overrides: Partial<CardOnField> = {}): CardOnField {
   return {
@@ -74,4 +75,42 @@ describe('PvpZoneBrowserOverlayComponent — Direction B gesture split (2026-06-
     component.onCardLongPress(facedown);
     expect(any).toBeFalse();
   });
+});
+
+describe('PvpZoneBrowserOverlayComponent — click outside', () => {
+  let fixture: ComponentFixture<PvpZoneBrowserOverlayComponent>;
+  let component: PvpZoneBrowserOverlayComponent;
+  let outside: HTMLElement;
+
+  beforeEach(fakeAsync(() => {
+    TestBed.configureTestingModule({
+      imports: [PvpZoneBrowserOverlayComponent, TranslateModule.forRoot()],
+      providers: [{ provide: DuelCardArtService, useValue: { resolveUrl: () => '' } }],
+    });
+    fixture = TestBed.createComponent(PvpZoneBrowserOverlayComponent);
+    fixture.componentRef.setInput('zoneId', 'BANISHED');
+    fixture.componentRef.setInput('openId', 1);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    tick();
+    outside = document.createElement('div');
+    document.body.appendChild(outside);
+  }));
+
+  afterEach(() => outside.remove());
+
+  it('leaves a click on a zone-browser trigger (another pile) to the page', () => {
+    outside.setAttribute(ZONE_BROWSER_TRIGGER_ATTR, '');
+    outside.click();
+    expect(component.isClosing()).toBeFalse();
+  });
+
+  it('closes on any other outside click', fakeAsync(() => {
+    const closed: number[] = [];
+    component.closed.subscribe(id => closed.push(id));
+    outside.click();
+    expect(component.isClosing()).toBeTrue();
+    tick(150);
+    expect(closed).toEqual([1]);
+  }));
 });
